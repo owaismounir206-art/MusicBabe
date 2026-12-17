@@ -12,6 +12,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -83,6 +85,8 @@ class OnlineSearchViewModel @Inject constructor(
         searchJob = viewModelScope.launch {
             delay(200)
             val suggestions = runCatching { repository.searchSuggestions(query.trim()) }.getOrDefault(emptyList())
+            // runCatching also catches the cancellation of a newer keystroke: stop here then.
+            ensureActive()
             _search.update { if (it.query == query) it.copy(suggestions = suggestions) else it }
             delay(400)
             runSearch(query)
@@ -115,6 +119,8 @@ class OnlineSearchViewModel @Inject constructor(
                 .getOrNull()?.lines()?.firstOrNull()?.trim()?.takeUnless { it.contains("UNKNOWN", true) }
         } ?: trimmed
         val results = runCatching { repository.search(effective) }.getOrNull()
+        // A newer search took over: leave the state to it instead of showing "nothing found".
+        currentCoroutineContext().ensureActive()
         _search.update { if (it.query == query) it.copy(loading = false, results = results) else it }
     }
 }
