@@ -246,4 +246,22 @@
     <string name="settings_search_none">Nessuna impostazione trovata</string>
     <string name="extras_living_backdrop">Sfondo vivo</string>
     <string name="extras_living_backdrop_desc">I colori della copertina si muovono piano dietro il player e i testi.</string>
+    <!-- Unified search -->
+    <string name="search_title">Cerca</string>
+    <string name="search_filter_online">Online</string>
+    <string name="search_kind_song">Brano</string>
+    <string name="search_kind_artist">Artista</string>
+    <string name="search_kind_album">Album</string>
+    <string name="search_kind_playlist">Playlist</string>
+    <string name="search_cd_play_top_result">Riproduci</string>
+    <string name="search_moods">Mood</string>
+    <string name="search_show_all">Mostra tutti (%1$d)</string>
+    <string name="search_on_youtube_music">Su YouTube Music</string>
+    <string name="search_more_online">Altro</string>
+    <string name="search_cd_voice">Cerca con la voce</string>
+    <string name="search_placeholder_unified">Cosa vuoi ascoltare?</string>
+    <!-- Home -->
+    <string name="home_shortcut_stats">Statistiche</string>
+    <string name="home_shortcut_videos">Video</string>
+    <string name="home_cd_menu">Account e impostazioni</string>
 </resources>

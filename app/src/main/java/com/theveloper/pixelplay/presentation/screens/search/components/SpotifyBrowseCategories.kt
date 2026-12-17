@@ -133,7 +133,8 @@ val spotifyDefaultCategories = listOf(
 @Composable
 fun SpotifyBrowseCategoriesGrid(
     onCategoryClick: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    header: @Composable () -> Unit = {},
 ) {
     val navBarHeight = getNavigationBarHeight()
 
@@ -149,6 +150,7 @@ fun SpotifyBrowseCategoriesGrid(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item(span = { GridItemSpan(maxLineSpan) }, key = "search_start") { header() }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Text(
                 text = stringResource(R.string.search_browse_all),

@@ -73,15 +73,17 @@ fun GenreCategoriesGrid(
     selectedGenreIds: Set<String> = emptySet(),
     onGenreLongPress: (Genre) -> Unit = {},
     onGenreSelectionToggle: (Genre) -> Unit = {},
-    getSelectionIndex: (String) -> Int? = { null }
+    getSelectionIndex: (String) -> Int? = { null },
+    /** Shown above the genres (recent searches, moods). */
+    header: @Composable () -> Unit = {},
+    /** A browse category was tapped: search it online. */
+    onBrowseQuery: (String) -> Unit = {},
 ) {
     if (genres.isEmpty()) {
         SpotifyBrowseCategoriesGrid(
-            onCategoryClick = { query ->
-                playerViewModel.updateSearchFilter(com.theveloper.pixelplay.data.model.SearchFilterType.ONLINE)
-                playerViewModel.performSearch(query)
-            },
-            modifier = modifier
+            onCategoryClick = onBrowseQuery,
+            modifier = modifier,
+            header = header
         )
         return
     }
@@ -119,6 +121,7 @@ fun GenreCategoriesGrid(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item(span = { GridItemSpan(maxLineSpan) }, key = "search_start") { header() }
         item(span = { GridItemSpan(maxLineSpan) }) {
             androidx.compose.foundation.layout.Row(
                 modifier = Modifier

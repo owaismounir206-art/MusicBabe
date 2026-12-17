@@ -246,4 +246,22 @@
     <string name="settings_search_none">No setting matches</string>
     <string name="extras_living_backdrop">Living background</string>
     <string name="extras_living_backdrop_desc">The colours of the cover move slowly behind the player and the lyrics.</string>
+    <!-- Unified search -->
+    <string name="search_title">Search</string>
+    <string name="search_filter_online">Online</string>
+    <string name="search_kind_song">Song</string>
+    <string name="search_kind_artist">Artist</string>
+    <string name="search_kind_album">Album</string>
+    <string name="search_kind_playlist">Playlist</string>
+    <string name="search_cd_play_top_result">Play</string>
+    <string name="search_moods">Moods</string>
+    <string name="search_show_all">Show all (%1$d)</string>
+    <string name="search_on_youtube_music">On YouTube Music</string>
+    <string name="search_more_online">More</string>
+    <string name="search_cd_voice">Search by voice</string>
+    <string name="search_placeholder_unified">What do you want to listen to?</string>
+    <!-- Home -->
+    <string name="home_shortcut_stats">Stats</string>
+    <string name="home_shortcut_videos">Videos</string>
+    <string name="home_cd_menu">Account and settings</string>
 </resources>

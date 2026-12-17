@@ -4,7 +4,6 @@ import com.theveloper.pixelplay.data.model.SearchFilterType
 import com.theveloper.pixelplay.data.model.SearchHistoryItem
 import com.theveloper.pixelplay.data.model.SearchResultItem
 import com.theveloper.pixelplay.data.repository.MusicRepository
-import com.theveloper.pixelplay.data.repository.OnlineSearchRepository
 import com.theveloper.pixelplay.data.database.EngagementDao
 import com.theveloper.pixelplay.data.search.SearchResultsRanker
 import kotlinx.collections.immutable.ImmutableList
@@ -40,7 +39,6 @@ import kotlinx.coroutines.FlowPreview
 @Singleton
 class SearchStateHolder @Inject constructor(
     private val musicRepository: MusicRepository,
-    private val onlineSearchRepository: OnlineSearchRepository,
     private val libraryStateHolder: LibraryStateHolder,
     private val engagementDao: EngagementDao,
 ) {
@@ -134,21 +132,10 @@ class SearchStateHolder @Inject constructor(
                     try {
                         val currentFilter = _selectedSearchFilter.value
                         if (currentFilter == SearchFilterType.ONLINE) {
-                            _isSearchingOnline.value = true
-                            val result = withContext(Dispatchers.IO) {
-                                onlineSearchRepository.searchOnlineTracks(normalizedQuery)
-                            }
+                            // The Search tab shows YouTube Music itself (OnlineSearchViewModel):
+                            // nothing to search twice here.
                             _isSearchingOnline.value = false
-
-                            if (request.requestId != latestSearchRequestId.get()) {
-                                return@collectLatest
-                            }
-
-                            result.onSuccess { tracks ->
-                                val items = tracks.map { SearchResultItem.OnlineTrackItem(it) }.toImmutableList()
-                                _searchResults.value = items
-                            }.onFailure { e ->
-                                Timber.e(e, "Error searching online tracks")
+                            if (request.requestId == latestSearchRequestId.get()) {
                                 _searchResults.value = persistentListOf()
                             }
                         } else {

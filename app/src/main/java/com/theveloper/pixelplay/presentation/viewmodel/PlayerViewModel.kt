@@ -1355,6 +1355,20 @@ class PlayerViewModel @Inject constructor(
         _searchNavDoubleTapEvents.tryEmit(Unit)
     }
 
+    @Volatile private var searchFocusRequested = false
+
+    /** The Home's search field was tapped: the Search tab opens with the keyboard up. */
+    fun requestSearchFocus() {
+        searchFocusRequested = true
+    }
+
+    /** True once after [requestSearchFocus]. */
+    fun consumeSearchFocusRequest(): Boolean {
+        val requested = searchFocusRequested
+        searchFocusRequested = false
+        return requested
+    }
+
 
     // Last Library Tab Index
     val lastLibraryTabIndexFlow: StateFlow<Int> =
