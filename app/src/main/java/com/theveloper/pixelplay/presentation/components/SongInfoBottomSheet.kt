@@ -55,6 +55,8 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.*
@@ -156,6 +158,9 @@ fun SongInfoBottomSheet(
     var pendingTonePermissionSong by remember { mutableStateOf<Song?>(null) }
     var pendingTonePermissionTarget by remember { mutableStateOf<ToneTarget?>(null) }
     val audioMeta by songInfoViewModel.audioMeta.collectAsStateWithLifecycle()
+    val hiddenSongIds by songInfoViewModel.hiddenSongIds.collectAsStateWithLifecycle()
+    val hiddenToastFormat = stringResource(R.string.song_hidden_toast)
+    val unhiddenToastFormat = stringResource(R.string.song_unhidden_toast)
     val resolvedArtists by songInfoViewModel.resolvedArtists.collectAsStateWithLifecycle()
     val isPixelPlayWatchAvailable by songInfoViewModel.isPixelPlayWatchAvailable.collectAsStateWithLifecycle()
     val isWatchAvailabilityResolved by songInfoViewModel.isWatchAvailabilityResolved.collectAsStateWithLifecycle()
@@ -542,6 +547,21 @@ fun SongInfoBottomSheet(
                                                         }
                                                     }
                                                 }
+                                            }
+                                        )
+
+                                        // Hidden songs stay in the library but shuffle, mixes and radio skip them.
+                                        val isHidden = song.id in hiddenSongIds
+                                        HideSongButton(
+                                            isHidden = isHidden,
+                                            onClick = {
+                                                songInfoViewModel.setSongHidden(song.id, !isHidden)
+                                                Toast.makeText(
+                                                    context,
+                                                    if (isHidden) unhiddenToastFormat.format(song.title)
+                                                    else hiddenToastFormat.format(song.title),
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
                                             }
                                         )
 
@@ -1005,6 +1025,35 @@ private fun ToneDialogIcon(
                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
             )
         }
+    }
+}
+
+@Composable
+private fun HideSongButton(
+    isHidden: Boolean,
+    onClick: () -> Unit,
+) {
+    val label = stringResource(if (isHidden) R.string.song_info_unhide else R.string.song_info_hide)
+    FilledTonalButton(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 66.dp),
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = if (isHidden) MaterialTheme.colorScheme.tertiaryContainer
+            else MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor = if (isHidden) MaterialTheme.colorScheme.onTertiaryContainer
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        contentPadding = PaddingValues(horizontal = 18.dp),
+        shape = CircleShape,
+        onClick = onClick,
+    ) {
+        Icon(
+            imageVector = if (isHidden) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+            contentDescription = null,
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

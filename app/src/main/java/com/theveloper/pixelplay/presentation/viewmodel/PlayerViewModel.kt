@@ -255,6 +255,8 @@ class PlayerViewModel @Inject constructor(
     private val playbackStatsRepository: com.theveloper.pixelplay.data.stats.PlaybackStatsRepository? = null,
     val podcastRepository: com.theveloper.pixelplay.data.podcast.PodcastRepository? = null,
     val jamManager: com.theveloper.pixelplay.data.social.JamManager? = null,
+    /** Songs the user hid: never picked by shuffle, mixes, radio or recommendations. */
+    private val hiddenSongsRepository: com.theveloper.pixelplay.data.preferences.HiddenSongsRepository? = null,
 ) : ViewModel() {
 
     // --- In-App New Song Alert Integration ---
@@ -3378,7 +3380,7 @@ class PlayerViewModel @Inject constructor(
                         history = history,
                         now = System.currentTimeMillis(),
                         count = 10,
-                        exclude = inQueue,
+                        exclude = inQueue + hiddenIdsNow(),
                     )
                 }
                 val byId = library.associateBy { it.id }
@@ -3516,7 +3518,7 @@ class PlayerViewModel @Inject constructor(
      * queue, YouTube Music's related songs.
      */
     private suspend fun smartShuffleSuggestions(queue: List<Song>, current: Int, count: Int): List<Song> {
-        val inQueue = queue.map { it.id }.toMutableSet()
+        val inQueue = (queue.map { it.id } + hiddenIdsNow()).toMutableSet()
         val online = queue.count { com.theveloper.pixelplay.data.youtube.YouTubeStreamProxy.isYouTubeUri(it.contentUriString) } > queue.size / 2
         if (online) {
             val seed = queue.getOrNull(current) ?: return emptyList()
@@ -3709,13 +3711,38 @@ class PlayerViewModel @Inject constructor(
     fun librarySongKeyIndex(): Map<String, String> =
         allSongsFlow.value.associate { com.theveloper.pixelplay.data.social.MusicMatch.songKey(it.title, it.displayArtist) to it.id }
 
+    // ─── Hidden songs ─────────────────────────────────────────────────────────────────────
+    /** Ids of the songs the user hid; the lists show them dimmed. */
+    val hiddenSongIds: StateFlow<Set<String>> =
+        hiddenSongsRepository?.hiddenIds ?: MutableStateFlow(emptySet<String>()).asStateFlow()
+
+    private fun hiddenIdsNow(): Set<String> = hiddenSongsRepository?.hiddenIds?.value.orEmpty()
+
+    /**
+     * A song the user just hid leaves the upcoming queue (the one playing goes on). The first
+     * value, read at launch, cleans a restored queue the same way.
+     */
+    private fun observeHiddenSongs() {
+        val repository = hiddenSongsRepository ?: return
+        var previous = emptySet<String>()
+        repository.hiddenIds
+            .onEach { now ->
+                val added = now - previous
+                previous = now
+                val ids = added - setOfNotNull(stablePlayerState.value.currentSong?.id)
+                if (ids.isNotEmpty()) playbackDispatchStateHolder.removeUpcoming(ids)
+            }
+            .launchIn(viewModelScope)
+    }
+
     // ─── Mixes made on the phone ──────────────────────────────────────────────────────────
     /** "On repeat", artist, genre and decade mixes, "Rediscover" (see MixGenerator). */
-    val generatedMixes: StateFlow<List<com.theveloper.pixelplay.data.recommend.GeneratedMix>> = allSongsFlow
-        .map { songs -> songs.size }
-        .distinctUntilChanged()
-        .mapLatest {
-            val songs = allSongsFlow.value
+    val generatedMixes: StateFlow<List<com.theveloper.pixelplay.data.recommend.GeneratedMix>> = combine(
+        allSongsFlow.map { songs -> songs.size }.distinctUntilChanged(),
+        hiddenSongIds,
+    ) { _, hidden -> hidden }
+        .mapLatest { hidden ->
+            val songs = allSongsFlow.value.filterNot { it.id in hidden }
             val history = runCatching { playbackStatsRepository?.exportEventsForBackup() }.getOrNull().orEmpty()
                 .map { com.theveloper.pixelplay.data.recommend.ListenEvent(it.songId, it.timestamp, it.durationMs) }
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -4377,6 +4404,7 @@ class PlayerViewModel @Inject constructor(
         observeSmartShuffle()
         observePodcastProgress()
         observeJam()
+        observeHiddenSongs()
     }
 }
 

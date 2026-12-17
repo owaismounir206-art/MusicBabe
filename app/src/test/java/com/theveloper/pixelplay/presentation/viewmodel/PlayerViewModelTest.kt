@@ -259,9 +259,14 @@ class PlayerViewModelTest {
         
         // Real dispatch holder wired to the same mocks the ViewModel uses, so the
         // existing end-to-end playback tests keep exercising the moved logic.
+        // No hidden songs: every list plays as given.
+        val hiddenSongsRepository = mockk<com.theveloper.pixelplay.data.preferences.HiddenSongsRepository> {
+            every { filterPlayable(any(), any()) } answers { firstArg() }
+        }
         playbackDispatchStateHolder = PlaybackDispatchStateHolder(
             mockMusicRepository,
             mockUserPreferencesRepository,
+            hiddenSongsRepository,
             mockDualPlayerEngine,
             mockAppShortcutManager,
             mockSyncManager,

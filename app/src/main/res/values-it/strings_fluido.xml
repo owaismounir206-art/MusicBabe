@@ -265,4 +265,10 @@
     <string name="home_shortcut_stats">Statistiche</string>
     <string name="home_shortcut_videos">Video</string>
     <string name="home_cd_menu">Account e impostazioni</string>
+    <!-- Brani nascosti -->
+    <string name="song_info_hide">Nascondi brano</string>
+    <string name="song_info_unhide">Mostra di nuovo</string>
+    <string name="song_hidden_toast">«%1$s» nascosto: shuffle, mix e radio non lo sceglieranno più</string>
+    <string name="song_unhidden_toast">«%1$s» torna in shuffle, mix e radio</string>
+    <string name="song_hidden_label">Nascosto</string>
 </resources>

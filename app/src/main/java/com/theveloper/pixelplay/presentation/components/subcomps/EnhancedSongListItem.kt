@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
@@ -155,6 +156,8 @@ fun EnhancedSongListItem(
 ) {
     val albumArtTargetSizePx = with(LocalDensity.current) { albumArtSize.roundToPx() }
     val isHighlighted = isCurrentSong && !isLoading
+    // A hidden song stays in the list, dimmed: shuffle, mixes and radio skip it.
+    val isHidden = song.id in com.theveloper.pixelplay.ui.theme.LocalHiddenSongIds.current
     val animationsEnabled = rememberScenaAnimationsEnabled()
     val scena = MaterialTheme.scena
     val transition = updateTransition(
@@ -301,6 +304,7 @@ fun EnhancedSongListItem(
             modifier = modifier
                 .fillMaxWidth()
                 .scale(selectionScale * pressScale)
+                .alpha(if (isHidden && !isHighlighted && !isSelected) 0.45f else 1f)
                 .clip(surfaceShape)
                 .then(
                     if (showSelectionDecoration) {

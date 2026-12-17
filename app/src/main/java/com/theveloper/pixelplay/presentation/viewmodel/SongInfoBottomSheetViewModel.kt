@@ -48,7 +48,15 @@ class SongInfoBottomSheetViewModel @Inject constructor(
     private val transferStateStore: PhoneWatchTransferStateStore,
     private val musicDao: MusicDao,
     @ApplicationContext private val appContext: Context,
+    private val hiddenSongsRepository: com.theveloper.pixelplay.data.preferences.HiddenSongsRepository,
 ) : ViewModel() {
+    /** Songs the user hid from shuffle, mixes and recommendations. */
+    val hiddenSongIds: StateFlow<Set<String>> = hiddenSongsRepository.hiddenIds
+
+    fun setSongHidden(songId: String, hidden: Boolean) {
+        viewModelScope.launch { hiddenSongsRepository.setHidden(songId, hidden) }
+    }
+
 
     data class SongLocationInfo(
         val label: String,

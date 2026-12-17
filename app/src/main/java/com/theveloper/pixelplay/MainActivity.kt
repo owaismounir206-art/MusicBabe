@@ -291,7 +291,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            CompositionLocalProvider(LocalShowScrollbar provides showScrollbar) {
+            val hiddenSongIds by playerViewModel.hiddenSongIds.collectAsStateWithLifecycle()
+            CompositionLocalProvider(
+                LocalShowScrollbar provides showScrollbar,
+                com.theveloper.pixelplay.ui.theme.LocalHiddenSongIds provides hiddenSongIds,
+            ) {
                 PixelPlayTheme(
                     darkTheme = useDarkTheme,
                     useDynamicColor = appPalette == AppPalette.DYNAMIC,

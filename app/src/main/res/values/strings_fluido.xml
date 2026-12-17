@@ -265,4 +265,10 @@
     <string name="home_shortcut_stats">Stats</string>
     <string name="home_shortcut_videos">Videos</string>
     <string name="home_cd_menu">Account and settings</string>
+    <!-- Hidden songs -->
+    <string name="song_info_hide">Hide song</string>
+    <string name="song_info_unhide">Show again</string>
+    <string name="song_hidden_toast">“%1$s” is hidden: shuffle, mixes and radio will skip it</string>
+    <string name="song_unhidden_toast">“%1$s” is back in shuffle, mixes and radio</string>
+    <string name="song_hidden_label">Hidden</string>
 </resources>

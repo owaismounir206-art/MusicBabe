@@ -13,6 +13,7 @@ import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.service.cast.CastRemotePlaybackState
 import com.theveloper.pixelplay.data.model.Song
+import com.theveloper.pixelplay.data.preferences.HiddenSongsRepository
 import com.theveloper.pixelplay.data.preferences.UserPreferencesRepository
 import com.theveloper.pixelplay.data.repository.MusicRepository
 import com.theveloper.pixelplay.data.service.player.DualPlayerEngine
@@ -83,6 +84,7 @@ private data class PreparedPlaybackQueueSegments(
 class PlaybackDispatchStateHolder @Inject constructor(
     private val musicRepository: MusicRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val hiddenSongsRepository: HiddenSongsRepository,
     private val dualPlayerEngine: DualPlayerEngine,
     private val appShortcutManager: AppShortcutManager,
     private val syncManager: SyncManager,
@@ -323,8 +325,11 @@ class PlaybackDispatchStateHolder @Inject constructor(
         if (cancelPendingQueueBuild) {
             cancelPendingFullQueuePlayback()
         }
-        val playbackContext =
-            if (contextSongs.any { it.id == song.id }) contextSongs else listOf(song)
+        // Hidden songs are left out of the queue; the tapped one plays even if it is hidden.
+        val playbackContext = hiddenSongsRepository.filterPlayable(
+            if (contextSongs.any { it.id == song.id }) contextSongs else listOf(song),
+            keepId = song.id
+        )
         val castSession = castStateHolder.castSession.value
         if (castSession != null && castSession.remoteMediaClient != null) {
             val remoteMediaClient = castSession.remoteMediaClient!!
@@ -501,7 +506,7 @@ class PlaybackDispatchStateHolder @Inject constructor(
         directPlaybackJob = cb.scope.launch {
             cb.cancelTransitionScheduler()
 
-            val validSongs = hydrateSongsIfNeeded(songsToPlay)
+            val validSongs = hydrateSongsIfNeeded(hiddenSongsRepository.filterPlayable(songsToPlay, keepId = startSong.id))
             throwIfDirectPlaybackRequestIsStale(requestToken)
 
             if (validSongs.isEmpty()) {
@@ -585,7 +590,10 @@ class PlaybackDispatchStateHolder @Inject constructor(
         cancelPendingFullQueuePlayback()
         val requestToken = beginDirectPlaybackRequest()
         directPlaybackJob = cb.scope.launch {
-            val result = queueStateHolder.prepareShuffledQueueSuspending(songsToPlay, queueName, startAtZero)
+            // A shuffle never lands on a hidden song.
+            val result = queueStateHolder.prepareShuffledQueueSuspending(
+                hiddenSongsRepository.filterPlayable(songsToPlay), queueName, startAtZero
+            )
             throwIfDirectPlaybackRequestIsStale(requestToken)
             if (result == null) {
                 cb.sendToast(context.getString(R.string.player_view_model_no_songs_to_shuffle))

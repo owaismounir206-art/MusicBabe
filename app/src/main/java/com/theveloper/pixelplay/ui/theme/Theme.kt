@@ -24,6 +24,9 @@ import androidx.core.graphics.ColorUtils
 val LocalPixelPlayDarkTheme = staticCompositionLocalOf { false }
 val LocalShowScrollbar = staticCompositionLocalOf { true }
 
+/** Ids of the songs the user hid; song rows show them dimmed. */
+val LocalHiddenSongIds = androidx.compose.runtime.compositionLocalOf<Set<String>> { emptySet() }
+
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()

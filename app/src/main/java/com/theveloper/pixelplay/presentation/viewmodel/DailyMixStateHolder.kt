@@ -2,6 +2,7 @@ package com.theveloper.pixelplay.presentation.viewmodel
 
 import com.theveloper.pixelplay.data.DailyMixManager
 import com.theveloper.pixelplay.data.model.Song
+import com.theveloper.pixelplay.data.preferences.HiddenSongsRepository
 import com.theveloper.pixelplay.data.preferences.UserPreferencesRepository
 import com.theveloper.pixelplay.data.repository.MusicRepository
 import kotlinx.collections.immutable.ImmutableList
@@ -36,8 +37,15 @@ import javax.inject.Singleton
 class DailyMixStateHolder @Inject constructor(
     private val dailyMixManager: DailyMixManager,
     private val userPreferencesRepository: UserPreferencesRepository,
-    private val musicRepository: MusicRepository
+    private val musicRepository: MusicRepository,
+    private val hiddenSongsRepository: HiddenSongsRepository,
 ) {
+    /** Hidden songs never make it into a mix. */
+    private fun List<Song>.withoutHidden(): List<Song> {
+        val hidden = hiddenSongsRepository.hiddenIds.value
+        return if (hidden.isEmpty()) this else filterNot { it.id in hidden }
+    }
+
     private var scope: CoroutineScope? = null
     private var updateJob: Job? = null
 
@@ -70,7 +78,7 @@ class DailyMixStateHolder @Inject constructor(
     fun updateDailyMix(favoriteSongIdsFlow: kotlinx.coroutines.flow.Flow<Set<String>>) {
         updateJob?.cancel()
         updateJob = scope?.launch(Dispatchers.IO) {
-            val allSongs = musicRepository.getAllSongsOnce()
+            val allSongs = musicRepository.getAllSongsOnce().withoutHidden()
             if (allSongs.isNotEmpty()) {
                 val favoriteIds = favoriteSongIdsFlow.first()
 
@@ -104,7 +112,7 @@ class DailyMixStateHolder @Inject constructor(
                 if (songs.isNotEmpty()) {
                     // Maintain persisted order
                     val songMap = songs.associateBy { it.id }
-                    val orderedSongs = dailyMixIds.mapNotNull { songMap[it] }
+                    val orderedSongs = dailyMixIds.mapNotNull { songMap[it] }.withoutHidden()
                     _dailyMixSongs.value = orderedSongs.toImmutableList()
                 }
             }
@@ -119,7 +127,7 @@ class DailyMixStateHolder @Inject constructor(
                 }
                 if (songs.isNotEmpty()) {
                     val songMap = songs.associateBy { it.id }
-                    val orderedSongs = yourMixIds.mapNotNull { songMap[it] }
+                    val orderedSongs = yourMixIds.mapNotNull { songMap[it] }.withoutHidden()
                     _yourMixSongs.value = orderedSongs.toImmutableList()
                 }
             }
@@ -172,7 +180,7 @@ class DailyMixStateHolder @Inject constructor(
         favoriteIds: Set<String>,
         maxSize: Int = 100
     ): List<Song> {
-        return dailyMixManager.generateDailyMix(allSongs, favoriteIds, maxSize)
+        return dailyMixManager.generateDailyMix(allSongs.withoutHidden(), favoriteIds, maxSize)
     }
 
     fun onCleared() {
