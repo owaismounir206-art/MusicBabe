@@ -5,6 +5,8 @@ import com.theveloper.pixelplay.data.model.SearchHistoryItem
 import com.theveloper.pixelplay.data.model.SearchResultItem
 import com.theveloper.pixelplay.data.repository.MusicRepository
 import com.theveloper.pixelplay.data.repository.OnlineSearchRepository
+import com.theveloper.pixelplay.data.database.EngagementDao
+import com.theveloper.pixelplay.data.search.SearchResultsRanker
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -39,9 +41,40 @@ import kotlinx.coroutines.FlowPreview
 class SearchStateHolder @Inject constructor(
     private val musicRepository: MusicRepository,
     private val onlineSearchRepository: OnlineSearchRepository,
+    private val libraryStateHolder: LibraryStateHolder,
+    private val engagementDao: EngagementDao,
 ) {
     private companion object {
-        const val SEARCH_DEBOUNCE_MS = 300L
+        const val SEARCH_DEBOUNCE_MS = 220L
+        const val PLAYS_CACHE_MS = 120_000L
+    }
+
+    @Volatile private var libraryIndex: SearchResultsRanker.LibraryIndex? = null
+    @Volatile private var playsCache: Map<String, Int> = emptyMap()
+    @Volatile private var playsCacheAt = 0L
+
+    /** The library folded for the ranker, rebuilt only when the library changes. */
+    private fun currentLibraryIndex(): SearchResultsRanker.LibraryIndex? {
+        val songs = libraryStateHolder.allSongs.value
+        val albums = libraryStateHolder.albums.value
+        val artists = libraryStateHolder.artists.value
+        if (songs.isEmpty() && albums.isEmpty() && artists.isEmpty()) return null
+        libraryIndex?.let { index ->
+            if (index.songs === songs && index.albums === albums && index.artists === artists) return index
+        }
+        return SearchResultsRanker.LibraryIndex(songs, albums, artists).also { libraryIndex = it }
+    }
+
+    private suspend fun playCounts(): Map<String, Int> {
+        val now = System.currentTimeMillis()
+        if (now - playsCacheAt < PLAYS_CACHE_MS) return playsCache
+        val counts = runCatching {
+            withContext(Dispatchers.IO) { engagementDao.getAllEngagements() }
+                .associate { it.songId to it.playCount }
+        }.getOrElse { playsCache }
+        playsCache = counts
+        playsCacheAt = now
+        return counts
     }
 
     private data class SearchRequest(
@@ -120,19 +153,19 @@ class SearchStateHolder @Inject constructor(
                             }
                         } else {
                             _isSearchingOnline.value = false
+                            val plays = playCounts()
                             musicRepository.searchAll(normalizedQuery, currentFilter).collect { resultsList ->
-                                // Sort: prioritize Song/Album matches over Artist/Playlist matches
-                                val sortedResults = resultsList.sortedWith(
-                                    compareBy { result ->
-                                        when (result) {
-                                            is SearchResultItem.SongItem -> 0
-                                            is SearchResultItem.AlbumItem -> 1
-                                            is SearchResultItem.ArtistItem -> 2
-                                            is SearchResultItem.PlaylistItem -> 3
-                                            is SearchResultItem.OnlineTrackItem -> 4
-                                        }
-                                    }
-                                )
+                                // Best match first (the top result), the library scanned for what
+                                // the database misses: accents, typos, album names.
+                                val sortedResults = withContext(Dispatchers.Default) {
+                                    SearchResultsRanker.rank(
+                                        query = normalizedQuery,
+                                        filter = currentFilter,
+                                        found = resultsList,
+                                        library = currentLibraryIndex(),
+                                        plays = plays,
+                                    )
+                                }
 
                                 if (request.requestId != latestSearchRequestId.get()) {
                                     return@collect
