@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.5.1] - 2026-12-17
+
+### Added
+- Nascondi un brano dalla libreria: nel menu ⋮ del brano c'è "Nascondi brano". Il brano
+  resta in elenco (più chiaro) e parte se lo tocchi, ma shuffle, mix, radio e Smart Shuffle
+  non lo scelgono più, e un album o una playlist lo saltano. "Mostra di nuovo" lo riporta.
+
+### Fixed
+- Alcuni brani online (per esempio "SPIN") non partivano. Se YouTube rifiuta un video,
+  l'app ora cerca e riproduce un altro caricamento dello stesso brano (stesso titolo e
+  artista, durata simile, niente live, cover o remix). Se il link scade a metà brano,
+  l'ascolto riprende da dove era.
+- Aggiornato il componente che legge YouTube (NewPipe Extractor 0.27.1).
+
+### Changed
+- Messaggio chiaro quando un brano su YouTube è riservato agli abbonati Music Premium.
+
 ## [3.5.0] - 2026-12-17
 
 ### Added
