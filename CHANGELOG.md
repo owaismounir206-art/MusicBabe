@@ -34,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Il pulsante Impostazioni nella scheda Cerca: le impostazioni sono nel menu della Home e
   nella Libreria.
 
+### Note
+- La 3.5.0 è firmata con una chiave nuova e definitiva (quella della 3.4.1 è andata persa).
+  Per installarla: fai un backup (Impostazioni › Backup e ripristino), disinstalla la versione
+  che hai, installa la 3.5.0 e ripristina il backup. Dai prossimi aggiornamenti non servirà più.
+
 ## [3.4.1] - 2026-11-23
 
 ### Fixed

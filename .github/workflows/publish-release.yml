@@ -21,6 +21,10 @@ on:
         description: 'Publish even if the signing certificate differs from the last release (users must reinstall)'
         type: boolean
         default: false
+      expected_certificate:
+        description: 'Optional SHA-256 of the signing certificate this build must have (lowercase hex, no colons)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -88,9 +92,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ALLOW_NEW_KEY: ${{ inputs.allow_new_signing_key }}
+          EXPECTED_CERT: ${{ inputs.expected_certificate }}
         run: |
           BT="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
           cert() { "$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs "$1" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}'; }
+          if [ -n "$EXPECTED_CERT" ]; then
+            for apk in dist/*.apk; do
+              got="$(cert "$apk")"
+              if [ "$got" != "$EXPECTED_CERT" ]; then
+                echo "::error::$apk is signed with $got, not the expected $EXPECTED_CERT. Check the KEYSTORE_* secrets."
+                exit 1
+              fi
+            done
+            echo "All APKs are signed with the expected certificate."
+          fi
           prev_tag="$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // empty' || true)"
           if [ -z "$prev_tag" ]; then echo "First release: nothing to compare."; exit 0; fi
           mkdir -p prev
