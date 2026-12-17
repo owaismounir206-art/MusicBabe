@@ -68,6 +68,7 @@
     <string name="stream_error_not_found">no playable version found on YouTube</string>
     <string name="stream_error_refused">YouTube refused the stream; it will be retried with a new link</string>
     <string name="stream_error_extractor">YouTube changed something and the song cannot be read right now</string>
+    <string name="stream_error_premium">only YouTube Music Premium subscribers can play this song</string>
     <string name="save_stream_title">Save to phone</string>
     <string name="save_stream_subtitle">Exactly what is playing, saved in Music/MusicBabe (audio) or Movies/MusicBabe (video).</string>
     <string name="save_stream_m4a">Audio · original quality (.m4a)</string>

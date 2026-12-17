@@ -1514,6 +1514,7 @@ class MusicService : MediaLibraryService() {
         com.theveloper.pixelplay.data.youtube.YouTubeStreamProxy.REASON_UNAVAILABLE -> R.string.stream_error_unavailable
         com.theveloper.pixelplay.data.youtube.YouTubeStreamProxy.REASON_NETWORK -> R.string.stream_error_network
         com.theveloper.pixelplay.data.youtube.YouTubeStreamProxy.REASON_NOT_FOUND -> R.string.stream_error_not_found
+        com.theveloper.pixelplay.data.youtube.YouTubeStreamProxy.REASON_PREMIUM -> R.string.stream_error_premium
         "refused", "http403", "http410" -> R.string.stream_error_refused
         else -> R.string.stream_error_extractor
     }

@@ -306,6 +306,25 @@ class YouTubeExtractor @Inject constructor() {
         }
     }
 
+    /**
+     * Title and channel of a video from YouTube's oEmbed endpoint, which answers even for videos
+     * the player refuses (age limit, country, Music Premium). Null when the video is gone.
+     */
+    suspend fun oEmbed(videoId: String): Pair<String, String>? = withContext(Dispatchers.IO) {
+        if (!isValidVideoId(videoId)) return@withContext null
+        val url = "https://www.youtube.com/oembed?format=json&url=" +
+            java.net.URLEncoder.encode("https://www.youtube.com/watch?v=$videoId", "UTF-8")
+        val request = okhttp3.Request.Builder().url(url).header("User-Agent", WEB_USER_AGENT).build()
+        runCatching {
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@use null
+                val json = org.json.JSONObject(response.body.string())
+                val title = json.optString("title").trim()
+                title.takeIf { it.isNotEmpty() }?.let { it to json.optString("author_name").trim() }
+            }
+        }.getOrNull()
+    }
+
     private fun streamInfo(videoId: String): StreamInfo {
         require(isValidVideoId(videoId)) { "Invalid YouTube video id" }
         ensureInit()
@@ -315,9 +334,8 @@ class YouTubeExtractor @Inject constructor() {
     private fun AudioStream.isOriginalAudio(): Boolean =
         audioTrackType.let { it == null || it.name == "ORIGINAL" }
 
+    /** googlevideo ties a stream URL to the client that asked for it: send that client's User-Agent. */
     private fun userAgentFor(url: String): String? = when {
-        YoutubeParsingHelper.isAndroidStreamingUrl(url) -> YoutubeParsingHelper.getAndroidUserAgent(null)
-        YoutubeParsingHelper.isIosStreamingUrl(url) -> YoutubeParsingHelper.getIosUserAgent(null)
         YoutubeParsingHelper.isVisionOsStreamingUrl(url) -> YoutubeParsingHelper.getVisionOsUserAgent(null)
         else -> WEB_USER_AGENT
     }
@@ -326,6 +344,10 @@ class YouTubeExtractor @Inject constructor() {
         /** Versions that are not the official video, matched at the start of a word ("lyrics", not "alive"). */
         private val VERSION_WORDS = listOf("lyric", "live", "cover", "karaoke", "reaction", "instrumental", "remix", "sped up", "slowed")
             .map { Regex("(^| )" + Regex.escape(it)) }
+
+        /** Versions with other audio than the song: a lyric video still plays the same recording. */
+        private val OTHER_AUDIO_WORDS = listOf("live", "cover", "karaoke", "reaction", "instrumental", "remix", "sped up", "slowed", "8d")
+            .map { Regex("(^| )" + Regex.escape(it) + "( |$)") }
 
         /**
          * The official video among search hits: the title must name the song, the artist counts,
@@ -362,9 +384,66 @@ class YouTubeExtractor @Inject constructor() {
             }?.value
         }
 
+        /**
+         * Other uploads of the song [title] by [artist], best first, to play when its own video is
+         * refused. A hit must name the song and, when [artist] is known, the artist (in its title or
+         * channel); versions the song does not ask for (live, cover, karaoke…) and hits much longer
+         * or shorter than [expectedSeconds] are left out, since another song or version would be
+         * worse than an error.
+         */
+        internal fun rankSameSong(
+            hits: List<YouTubeTrack>,
+            title: String,
+            artist: String,
+            expectedSeconds: Long
+        ): List<YouTubeTrack> {
+            val wantedTitle = normalizeForMatch(title, keepBrackets = false)
+            if (wantedTitle.isEmpty()) return emptyList()
+            val wantedFull = normalizeForMatch(title, keepBrackets = true)
+            val artistNames = artist.split(ARTIST_SEPARATORS)
+                .map { normalizeForMatch(it, keepBrackets = false) }
+                .filter { it.isNotEmpty() }
+            return hits.withIndex().mapNotNull { (rank, hit) ->
+                val hitTitle = normalizeForMatch(hit.title, keepBrackets = false)
+                val hitFull = normalizeForMatch(hit.title, keepBrackets = true)
+                val hitText = " $hitFull ${normalizeForMatch(hit.uploader, keepBrackets = true)} "
+                if (!" $hitTitle ".contains(" $wantedTitle ")) return@mapNotNull null
+                if (artistNames.isNotEmpty() && artistNames.none { hitText.contains(" $it ") }) return@mapNotNull null
+                if (OTHER_AUDIO_WORDS.any { it.containsMatchIn(hitFull) && !it.containsMatchIn(wantedFull) }) return@mapNotNull null
+                val delta = if (expectedSeconds > 0 && hit.durationSeconds > 0) hit.durationSeconds - expectedSeconds else 0
+                if (abs(delta) > MAX_LENGTH_DIFFERENCE_SECONDS) return@mapNotNull null
+                var score = -rank * 0.1 - abs(delta) / 30.0
+                if (hitTitle == wantedTitle) score += 1.0
+                hit to score
+            }.sortedByDescending { it.second }.map { it.first }
+        }
+
+        private val ARTIST_SEPARATORS =
+            Regex("\\s*(?:,|&|/|;|\\bfeat\\.?|\\bft\\.?|\\bx\\b|\\bcon\\b|\\band\\b|\\be\\b)\\s*", RegexOption.IGNORE_CASE)
+
+        /**
+         * Song title and artist from a video's title and channel: "Artist - Song (Official Video)"
+         * gives ("Song (Official Video)", "Artist"); a title without a dash ("Song" on "Artist - Topic"
+         * or "ArtistVEVO") takes the artist from the channel.
+         */
+        internal fun songFromVideo(videoTitle: String, channel: String): Pair<String, String> {
+            val dash = videoTitle.indexOf(" - ")
+            if (dash > 0) {
+                val after = videoTitle.substring(dash + 3).trim()
+                if (after.isNotEmpty()) return after to videoTitle.substring(0, dash).trim()
+            }
+            return videoTitle.trim() to channel.removeSuffix(" - Topic").removeSuffix("VEVO").trim()
+        }
+
+        private val COMBINING_MARKS = Regex("\\p{Mn}+")
+
+        /** A song can differ from another upload by an intro or an outro, not by minutes. */
+        private const val MAX_LENGTH_DIFFERENCE_SECONDS = 45L
+
         /** Lowercase words only; without [keepBrackets] "(feat. …)", "[Official Video]" and the like go. */
-        private fun normalizeForMatch(text: String, keepBrackets: Boolean): String =
-            text.lowercase(Locale.ROOT)
+        internal fun normalizeForMatch(text: String, keepBrackets: Boolean): String =
+            java.text.Normalizer.normalize(text.lowercase(Locale.ROOT), java.text.Normalizer.Form.NFD)
+                .replace(COMBINING_MARKS, "")
                 .let { if (keepBrackets) it else it.replace(Regex("\\(.*?\\)|\\[.*?]"), " ") }
                 .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
                 .trim()

@@ -180,6 +180,11 @@ abstract class CloudStreamProxy<K : Any>(
 
     // ─── Internal ──────────────────────────────────────────────────────
 
+    /** Forgets the cached stream URL of [id], so the next request resolves a fresh one. */
+    protected fun invalidateStreamUrl(id: K) {
+        urlCache.remove(id)
+    }
+
     protected suspend fun getOrFetchStreamUrl(id: K): String? {
         urlCache[id]?.let { cached ->
             if (!cached.isExpired()) return cached.url

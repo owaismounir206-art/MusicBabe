@@ -13,6 +13,7 @@ import androidx.media3.common.MediaMetadata.PICTURE_TYPE_FRONT_COVER
 import androidx.media3.common.util.UnstableApi
 import com.theveloper.pixelplay.data.provider.SharedArtworkContentProvider
 import com.theveloper.pixelplay.data.model.Song
+import com.theveloper.pixelplay.data.youtube.YouTubeStreamProxy
 import java.io.File
 
 object MediaItemBuilder {
@@ -127,11 +128,17 @@ object MediaItemBuilder {
         }
     }
 
-    fun playbackUri(song: Song): Uri = playbackUri(
-        contentUriString = song.contentUriString,
-        filePath = song.path,
-        mimeType = song.mimeType
-    )
+    fun playbackUri(song: Song): Uri {
+        if (YouTubeStreamProxy.isYouTubeUri(song.contentUriString)) {
+            // So a video YouTube refuses can be replaced by another upload of the same song.
+            YouTubeStreamProxy.rememberSong(song.contentUriString, song.title, song.artist, song.duration)
+        }
+        return playbackUri(
+            contentUriString = song.contentUriString,
+            filePath = song.path,
+            mimeType = song.mimeType
+        )
+    }
 
     internal fun playbackMimeType(song: Song): String? = playbackMimeType(
         contentUriString = song.contentUriString,
