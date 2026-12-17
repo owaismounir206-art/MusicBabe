@@ -43,9 +43,7 @@ import com.theveloper.pixelplay.presentation.screens.EditTransitionScreen
 import com.theveloper.pixelplay.presentation.screens.EasterEggScreen
 import com.theveloper.pixelplay.presentation.screens.ExperimentalSettingsScreen
 import com.theveloper.pixelplay.presentation.screens.GenreDetailScreen
-import com.theveloper.pixelplay.presentation.screens.HomeScreen
 import com.theveloper.pixelplay.presentation.screens.LibraryScreen
-import com.theveloper.pixelplay.presentation.screens.MashupScreen
 import com.theveloper.pixelplay.presentation.screens.NavBarCornerRadiusScreen
 import com.theveloper.pixelplay.presentation.screens.PaletteStyleSettingsScreen
 import com.theveloper.pixelplay.presentation.screens.PlaylistDetailScreen
@@ -228,23 +226,10 @@ fun AppNavigation(
                     )
                 }
             }
-            composable(Screen.ForYou.route) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
-                    HomeScreen(
-                        navController = navController,
-                        paddingValuesParent = paddingValues,
-                        playerViewModel = playerViewModel,
-                        onOpenSidebar = onOpenSidebar
-                    )
-                }
-            }
             composable(Screen.YouTubeAccount.route) {
                 ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
                     com.theveloper.pixelplay.presentation.screens.account.YouTubeAccountScreen(navController, playerViewModel)
                 }
-            }
-            composable(Screen.Samples.route) {
-                com.theveloper.pixelplay.presentation.screens.online.SamplesScreen(navController, playerViewModel)
             }
             composable(Screen.YouTubeSignIn.route) {
                 com.theveloper.pixelplay.presentation.screens.account.YouTubeSignInScreen(navController)
@@ -438,13 +423,6 @@ fun AppNavigation(
                 }
             }
 
-            composable(
-                Screen.DJSpace.route,
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
-                    MashupScreen()
-                }
-            }
             composable(
                 route = Screen.GenreDetail.route,
                 arguments = listOf(navArgument("genreId") { type = NavType.StringType }),

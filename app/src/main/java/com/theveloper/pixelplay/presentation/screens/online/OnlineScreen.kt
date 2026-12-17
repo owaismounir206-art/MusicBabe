@@ -350,7 +350,7 @@ fun OnlineScreen(
 
 /** Date, greeting, and one button for account, downloads and settings. */
 @Composable
-private fun HomeHeader(
+internal fun HomeHeader(
     onAccount: () -> Unit,
     onDownloads: () -> Unit,
     onSettings: () -> Unit,
@@ -406,11 +406,11 @@ private fun HomeHeader(
     }
 }
 
-private class HomeShortcut(val label: String, val icon: ImageVector, val onClick: () -> Unit)
+internal class HomeShortcut(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
 /** Explore and the app's own places, one tap away, in tonal pills. */
 @Composable
-private fun HomeShortcutRow(shortcuts: List<HomeShortcut>, modifier: Modifier = Modifier) {
+internal fun HomeShortcutRow(shortcuts: List<HomeShortcut>, modifier: Modifier = Modifier) {
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = Scena.Gutter),
@@ -436,7 +436,7 @@ private fun HomeShortcutRow(shortcuts: List<HomeShortcut>, modifier: Modifier = 
 
 /** "Pick up again": two columns of compact tiles, cover on the left, as on Spotify's home. */
 @Composable
-private fun ResumeGrid(songs: List<Song>, onPlay: (Song) -> Unit, modifier: Modifier = Modifier) {
+internal fun ResumeGrid(songs: List<Song>, onPlay: (Song) -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier
             .fillMaxWidth()

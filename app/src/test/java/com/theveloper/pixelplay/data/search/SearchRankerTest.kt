@@ -50,6 +50,13 @@ class SearchRankerTest {
     }
 
     @Test
+    fun `the examples given in the changelog work`() {
+        assertTrue(SearchRanker.score("beyonse", "Beyoncé") >= SearchRanker.MIN_FUZZY)
+        assertTrue(SearchRanker.score("qeen", "Queen") >= SearchRanker.MIN_FUZZY)
+        assertEquals(SearchRanker.EXACT, SearchRanker.score("citta", "Città"))
+    }
+
+    @Test
     fun `edit distance counts swapped letters as one edit and stops early`() {
         assertEquals(1, SearchRanker.editDistance("bohemain", "bohemian", 2))
         assertEquals(1, SearchRanker.editDistance("rapsody", "rhapsody", 2))

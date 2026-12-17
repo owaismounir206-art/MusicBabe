@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-17
+
+### Added
+- Una sola ricerca per la libreria e YouTube Music, nella scheda Cerca. In cima c'è il
+  risultato principale con il pulsante play; sotto i brani, i risultati di YouTube Music,
+  gli artisti, gli album e le playlist, ognuno con "Mostra tutti". Il filtro "Online" mostra
+  tutti i risultati di YouTube Music.
+- La ricerca vocale (il microfono nella barra) e il riconoscimento del brano in ascolto sono
+  ora nella scheda Cerca. Di' «metti …» per far partire subito il brano.
+- Le ultime ricerche e i mood compaiono quando la barra è vuota.
+
+### Changed
+- La ricerca ordina i risultati per pertinenza invece che in ordine alfabetico, e tiene conto
+  di quanto ascolti un brano. Trova lo stesso anche con errori di battitura ("beyonse",
+  "qeen"), senza accenti ("citta" trova "Città") e cercando per album.
+- Nuova Home: saluto con la data, una barra "Cerca" che apre la ricerca, scorciatoie
+  (Novità, Classifiche, Podcast, Jam, Blend, Video, Statistiche), "Riprendi l'ascolto",
+  il tuo mix in evidenza, i mix generati e gli scaffali di YouTube Music. Account, Download e
+  Impostazioni sono in un solo menu in alto a destra.
+
+### Removed
+- La pagina "Per te", sostituita dalla nuova Home.
+- Samples e DJ Space (mashup), poco usati.
+- La barra di ricerca separata nella Home, il riquadro "Live" e le icone doppie in alto.
+- Il pulsante Impostazioni nella scheda Cerca: le impostazioni sono nel menu della Home e
+  nella Libreria.
+
 ## [3.4.1] - 2026-11-23
 
 ### Fixed

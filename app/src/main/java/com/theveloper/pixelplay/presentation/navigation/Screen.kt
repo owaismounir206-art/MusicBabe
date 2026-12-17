@@ -10,7 +10,6 @@ sealed class Screen(val route: String) {
     object Library : Screen("library")
     object Online : Screen("online")
     /** The previous home: daily mixes, recently played, stats. Opened from Home > "For you". */
-    object ForYou : Screen("for_you")
     object OnlineCollection : Screen(
         "online_collection?kind={kind}&title={title}&subtitle={subtitle}&thumb={thumb}&browseId={browseId}&url={url}"
     ) {
@@ -27,7 +26,6 @@ sealed class Screen(val route: String) {
     object Jam : Screen("jam")
     object Blend : Screen("blend")
     object YouTubeAccount : Screen("youtube_account")
-    object Samples : Screen("samples")
     object YouTubeSignIn : Screen("youtube_sign_in")
     object Settings : Screen("settings")
     object Accounts : Screen("settings_accounts")
@@ -49,7 +47,6 @@ sealed class Screen(val route: String) {
 
         fun createRoute(genreId: String) = "genre_detail/$genreId"
     }
-    object DJSpace : Screen("dj_space")
     // La ruta base es "album_detail". La ruta completa con el argumento se define en AppNavigation.
     object AlbumDetail : Screen("album_detail/{albumId}") {
         // Función de ayuda para construir la ruta de navegación con el ID del álbum.
