@@ -143,7 +143,7 @@ class LyricsSyncWorker @AssistedInject constructor(
             notifications.cancel(NOTIFICATION_ID)
             throw e
         } catch (e: AudioDecodeException) {
-            fail(if (e is AudioDecodeException.TooLong) ERROR_TOO_LONG else ERROR_AUDIO)
+            fail(if (e is AudioDecodeException.TooLong) ERROR_TOO_LONG else ERROR_AUDIO, e)
         } catch (e: LyricsSyncException.EmptyLyrics) {
             fail(ERROR_EMPTY_TEXT)
         } catch (e: LyricsSyncException.TextLongerThanAudio) {
@@ -156,11 +156,13 @@ class LyricsSyncWorker @AssistedInject constructor(
             fail(ERROR_STORAGE)
         } catch (e: ModelDownloadException) {
             Timber.w(e, "Lyrics sync: model download failed")
-            fail(ERROR_DOWNLOAD)
-        } catch (e: Exception) {
+            fail(ERROR_DOWNLOAD, e)
+        } catch (e: Throwable) {
+            // Errors too, not only exceptions: a native library the phone cannot load throws
+            // UnsatisfiedLinkError, and an uncaught Error would end the job with no reason at all.
             if (isStopped) throw java.util.concurrent.CancellationException("Stopped")
             Timber.e(e, "Lyrics sync failed")
-            fail(ERROR_OTHER)
+            fail(if (isEngineFailure(e)) ERROR_ENGINE else ERROR_OTHER, e)
         }
     }
 
@@ -214,14 +216,24 @@ class LyricsSyncWorker @AssistedInject constructor(
         youTubeStreamProxy.resolveYouTubeUri(uriString)?.let(Uri::parse)
     }.onFailure { Timber.w(it, "Lyrics sync: cannot open the online stream") }.getOrNull()
 
-    private fun fail(code: String): Result {
-        notifications.cancel(NOTIFICATION_ID)
+    /**
+     * Ends the job with [code]. When there is a [cause], its technical description goes in the
+     * expanded notification and in the result, so a failure can always be told apart and reported.
+     */
+    private fun fail(code: String, cause: Throwable? = null): Result {
         val ctx = applicationContext
-        notifications.notify(
-            NOTIFICATION_DONE_ID,
-            baseNotification().setContentTitle(ctx.getString(R.string.lyrics_sync_failed_title)).setContentText(ctx.getString(errorText(code))).setAutoCancel(true).build()
-        )
-        return Result.failure(workDataOf(KEY_SONG_ID to songId, KEY_ERROR to code))
+        val message = ctx.getString(errorText(code))
+        val detail = cause?.let { describe(it) }
+        runCatching {
+            notifications.cancel(NOTIFICATION_ID)
+            val notification = baseNotification()
+                .setContentTitle(ctx.getString(R.string.lyrics_sync_failed_title))
+                .setContentText(message)
+                .setAutoCancel(true)
+            if (detail != null) notification.setStyle(NotificationCompat.BigTextStyle().bigText("$message\n\n$detail"))
+            notifications.notify(NOTIFICATION_DONE_ID, notification.build())
+        }
+        return Result.failure(workDataOf(KEY_SONG_ID to songId, KEY_ERROR to code, KEY_ERROR_DETAIL to detail))
     }
 
     private var lastReported = -1
@@ -289,6 +301,7 @@ class LyricsSyncWorker @AssistedInject constructor(
         const val KEY_PEAK_KB = "peak_kb"
         const val KEY_FROM_CACHE = "from_cache"
         const val KEY_ERROR = "error"
+        const val KEY_ERROR_DETAIL = "error_detail"
 
         const val ERROR_EMPTY_TEXT = "empty_text"
         const val ERROR_LANGUAGE = "language"
@@ -298,6 +311,8 @@ class LyricsSyncWorker @AssistedInject constructor(
         const val ERROR_MEMORY = "memory"
         const val ERROR_STORAGE = "storage"
         const val ERROR_DOWNLOAD = "download"
+        /** The inference engine itself failed: native library not loadable, ONNX Runtime error. */
+        const val ERROR_ENGINE = "engine"
         const val ERROR_OTHER = "other"
 
         const val SOURCE = "ondevice"
@@ -322,7 +337,46 @@ class LyricsSyncWorker @AssistedInject constructor(
             ERROR_MEMORY -> R.string.lyrics_sync_err_memory
             ERROR_STORAGE -> R.string.lyrics_sync_err_storage
             ERROR_DOWNLOAD -> R.string.lyrics_sync_err_download
+            ERROR_ENGINE -> R.string.lyrics_sync_err_engine
             else -> R.string.lyrics_sync_err_other
+        }
+
+        private const val MAX_CHAIN = 16
+        private const val MAX_CAUSES = 4
+        private const val MAX_DETAIL = 400
+
+        private fun causes(error: Throwable): List<Throwable> {
+            val chain = ArrayList<Throwable>()
+            var current: Throwable? = error
+            while (current != null && chain.size < MAX_CHAIN) {
+                val link: Throwable = current
+                if (chain.any { it === link }) break
+                chain += link
+                current = link.cause
+            }
+            return chain
+        }
+
+        /** True when the inference engine itself failed: a library that cannot load, an ONNX Runtime error. */
+        fun isEngineFailure(error: Throwable): Boolean =
+            causes(error).any { it is LinkageError || it is ai.onnxruntime.OrtException }
+
+        /**
+         * A short technical description of [error] for the failure notification: the deepest cause
+         * first (it says what actually went wrong), then up to three of the ones wrapping it, each
+         * as "Type: first line of the message", and the method the deepest one came from.
+         */
+        fun describe(error: Throwable): String {
+            val chain = causes(error).asReversed().take(MAX_CAUSES)
+            val text = chain.joinToString(" | ") { t ->
+                val name = t.javaClass.simpleName.ifEmpty { t.javaClass.name }
+                val message = t.message?.lineSequence()?.firstOrNull()?.trim().orEmpty()
+                if (message.isEmpty()) name else "$name: $message"
+            }
+            val origin = chain.first().stackTrace.firstOrNull()
+                ?.let { " (${it.className.substringAfterLast('.')}.${it.methodName})" }.orEmpty()
+            val full = text + origin
+            return if (full.length <= MAX_DETAIL) full else full.take(MAX_DETAIL - 1) + "…"
         }
     }
 }

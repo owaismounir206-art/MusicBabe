@@ -2,9 +2,11 @@ package com.theveloper.pixelplay.data.lyrics.sync
 
 import android.content.Context
 import android.net.Uri
+import com.theveloper.pixelplay.data.lyrics.sync.audio.AudioDecodeException
 import com.theveloper.pixelplay.data.lyrics.sync.format.SyncDocument
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.io.IOException
 import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,7 +35,8 @@ class SyncCache @Inject constructor(@ApplicationContext private val context: Con
 
     fun lrcFile(key: String): File = File(dir, "$key.lrc")
 
-    fun audioSha256(uri: Uri): String =
+    /** SHA-256 of the song's bytes. A file that cannot be opened or read is reported as unreadable audio. */
+    fun audioSha256(uri: Uri): String = try {
         context.contentResolver.openInputStream(uri)?.use { input ->
             val digest = MessageDigest.getInstance("SHA-256")
             val buffer = ByteArray(1 shl 16)
@@ -43,7 +46,14 @@ class SyncCache @Inject constructor(@ApplicationContext private val context: Con
                 digest.update(buffer, 0, n)
             }
             digest.digest().toHex()
-        } ?: error("Cannot read $uri")
+        } ?: throw AudioDecodeException.Corrupt()
+    } catch (e: IOException) {
+        throw AudioDecodeException.Corrupt(e)
+    } catch (e: SecurityException) {
+        throw AudioDecodeException.Corrupt(e)
+    } catch (e: IllegalArgumentException) {
+        throw AudioDecodeException.Corrupt(e)
+    }
 
     companion object {
         fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).toHex()

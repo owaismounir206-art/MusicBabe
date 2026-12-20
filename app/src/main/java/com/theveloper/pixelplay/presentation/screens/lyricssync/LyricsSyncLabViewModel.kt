@@ -71,6 +71,9 @@ class LyricsSyncLabViewModel @Inject constructor(
                 ModelLabState.Done(probe.probeModel(uri, language) { _model.value = ModelLabState.Running(it) })
             } catch (e: OutOfMemoryError) {
                 ModelLabState.Failed("Out of memory")
+            } catch (e: LinkageError) {
+                // The phone could not load the engine's native library: report it, don't crash.
+                ModelLabState.Failed(e.toString())
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 ModelLabState.Failed(e.message)

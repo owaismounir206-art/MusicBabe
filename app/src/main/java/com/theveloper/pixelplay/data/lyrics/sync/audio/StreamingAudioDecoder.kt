@@ -64,6 +64,9 @@ class StreamingAudioDecoder @Inject constructor(@ApplicationContext private val 
     ): DecodeStats {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
+        // Exceptions thrown by the sink (the sync engine) pass through untouched; anything else
+        // thrown while reading or decoding means this file cannot be decoded on this phone.
+        var inSink = false
         try {
             try {
                 extractor.setDataSource(context, uri, null)
@@ -100,7 +103,9 @@ class StreamingAudioDecoder @Inject constructor(@ApplicationContext private val 
             val countingSink: (FloatArray, Int) -> Unit = { block, n ->
                 produced += n
                 if (produced > maxOut) throw AudioDecodeException.TooLong(maxSeconds)
+                inSink = true
                 sink(block, n)
+                inSink = false
             }
 
             val info = MediaCodec.BufferInfo()
@@ -188,7 +193,12 @@ class StreamingAudioDecoder @Inject constructor(@ApplicationContext private val 
             if (produced == 0L) throw AudioDecodeException.Empty()
             onProgress(1f)
             return DecodeStats(mime, format.getInteger(MediaFormat.KEY_SAMPLE_RATE), format.getInteger(MediaFormat.KEY_CHANNEL_COUNT), outputRate, produced)
-        } catch (e: MediaCodec.CodecException) {
+        } catch (e: java.util.concurrent.CancellationException) {
+            throw e
+        } catch (e: RuntimeException) {
+            // MediaCodec / MediaExtractor state errors, a missing format key, a sample larger than
+            // the codec buffer, no permission to read the file…
+            if (inSink) throw e
             throw AudioDecodeException.Corrupt(e)
         } finally {
             runCatching { codec?.stop() }

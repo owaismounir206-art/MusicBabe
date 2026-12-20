@@ -32,6 +32,7 @@
     <string name="lyrics_sync_err_storage">Spazio insufficiente per scaricare il modello vocale (circa 350 MB).</string>
     <string name="lyrics_sync_err_download">Non sono riuscito a scaricare il modello vocale. La prossima volta riprende da dove si è fermato.</string>
     <string name="lyrics_sync_err_other">Qualcosa è andato storto durante la sincronizzazione.</string>
+    <string name="lyrics_sync_err_engine">Il motore di sincronizzazione non è partito su questo telefono. Dettagli nella notifica.</string>
     <string name="lyrics_sync_started">Sincronizzo sul telefono: puoi chiudere l\'app, una notifica mostra l\'avanzamento.</string>
     <string name="lyrics_sync_busy">Sto già sincronizzando un altro brano: attendi che finisca.</string>
     <string name="lyrics_sync_from_cache">Già sincronizzato: ripristinato dalla cache.</string>

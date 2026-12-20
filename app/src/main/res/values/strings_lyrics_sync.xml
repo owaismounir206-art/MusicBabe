@@ -32,6 +32,7 @@
     <string name="lyrics_sync_err_storage">Not enough free space to download the voice model (about 350 MB).</string>
     <string name="lyrics_sync_err_download">The voice model could not be downloaded. It will resume from where it stopped next time.</string>
     <string name="lyrics_sync_err_other">Something went wrong while syncing.</string>
+    <string name="lyrics_sync_err_engine">The sync engine could not run on this phone. Details are in the notification.</string>
     <string name="lyrics_sync_started">Syncing on the phone: you can close the app, a notification shows the progress.</string>
     <string name="lyrics_sync_busy">Another song is being synced: wait for it to finish.</string>
     <string name="lyrics_sync_from_cache">Already synced: restored from the cache.</string>

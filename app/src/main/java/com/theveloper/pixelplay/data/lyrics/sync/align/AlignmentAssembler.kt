@@ -49,7 +49,12 @@ object AlignmentAssembler {
             while (first < word.lastToken && lyrics.tokenWord[first] != w) first++
             var last = word.lastToken
             while (last > first && lyrics.tokenWord[last] != w) last--
-            TimedWord(word.text, ms(alignment.coreStart[first]), ms(alignment.coreEnd[last]), wordConfidence[w])
+            val strayGap = Math.round(STRAY_GAP_MS / msPerFrame).toInt()
+            val (anchorFirst, skippedFirst) = skipStrays(alignment, first, last, strayGap, forward = true)
+            val (anchorLast, skippedLast) = skipStrays(alignment, last, anchorFirst, strayGap, forward = false)
+            val start = maxOf(ms(alignment.coreStart[first]), ms(alignment.coreStart[anchorFirst]) - skippedFirst * STRAY_LETTER_MS)
+            val end = minOf(ms(alignment.coreEnd[last]), ms(alignment.coreEnd[anchorLast]) + skippedLast * STRAY_LETTER_MS)
+            TimedWord(word.text, start, maxOf(end, start), wordConfidence[w])
         }
         val placed = fixEdgeRuns(timedWords)
         val lines = lyrics.words.indices.groupBy { lyrics.words[it].line }
@@ -67,6 +72,36 @@ object AlignmentAssembler {
             textMatch = match?.score,
             orderGain = match?.orderGain,
         )
+    }
+
+    /** Under this probability the model did not hear the letter: it is only there to spell the text. */
+    private const val UNHEARD = 0.05f
+
+    /** An unheard letter this far from the rest of its word was parked in a pause, not sung there. */
+    private const val STRAY_GAP_MS = 400.0
+
+    /** Time given back to each stray letter next to the first (or last) letter that was heard. */
+    private const val STRAY_LETTER_MS = 60L
+
+    /**
+     * The edge of a word, moving inward past stray letters. CTC must place every letter of the text,
+     * so a letter the singer swallowed (the "m" of a French "même" for an Italian model) is put
+     * wherever it costs least, often right after the previous line, before a long pause; the word
+     * would then light up a second early. Walks from [from] towards [limit] while the letter is
+     * unheard and a gap of at least [gapFrames] separates it from the next one. Returns the first
+     * letter kept and how many were skipped.
+     */
+    private fun skipStrays(alignment: CtcAlignment, from: Int, limit: Int, gapFrames: Int, forward: Boolean): Pair<Int, Int> {
+        var k = from
+        var skipped = 0
+        while (if (forward) k < limit else k > limit) {
+            val next = if (forward) k + 1 else k - 1
+            val gap = if (forward) alignment.coreStart[next] - alignment.coreEnd[k] else alignment.coreStart[k] - alignment.coreEnd[next]
+            if (alignment.tokenProb[k] >= UNHEARD || gap < gapFrames) break
+            k = next
+            skipped++
+        }
+        return k to skipped
     }
 
     /** A word the model clearly heard: the run before the first one and after the last one is checked. */

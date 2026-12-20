@@ -214,6 +214,15 @@
     public static int i(...);
 }
 
+# --- ONNX Runtime (on-device word-by-word lyrics sync) ---
+# The native library looks up these classes, constructors and fields by name (FindClass,
+# GetMethodID). If R8 renames or strips them, every inference call fails, so keep the whole
+# Java API exactly as shipped.
+-keep class ai.onnxruntime.** { *; }
+-keep interface ai.onnxruntime.** { *; }
+-keep enum ai.onnxruntime.** { *; }
+-dontwarn ai.onnxruntime.**
+
 # --- NewPipeExtractor (YouTube streaming) ---
 # Rhino runs YouTube's player JavaScript (signature/n-param deobfuscation) through reflection.
 -keep class org.mozilla.javascript.** { *; }

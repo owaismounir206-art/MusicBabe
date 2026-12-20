@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.6.1] - 2026-12-20
+
+### Fixed
+- La sincronizzazione dei testi parola per parola sul telefono falliva sempre con "Qualcosa è
+  andato storto durante la sincronizzazione". Le cause erano due, entrambe corrette:
+  - una libreria del motore di ascolto (ONNX Runtime 1.20) non si può caricare sui telefoni
+    con pagine di memoria da 16 KB: il motore è aggiornato a ONNX Runtime 1.28, compatibile;
+  - l'ottimizzazione della versione pubblicata rinominava parti del motore che vengono
+    cercate per nome, e il motore si bloccava al primo ascolto: ora restano intatte.
+- Se la sincronizzazione non riesce, la notifica spiega il motivo e, aprendola, mostra il
+  dettaglio tecnico da mandare in una segnalazione. Nessun errore resta più senza motivo.
+- Un brano che non si può leggere (file danneggiato o permesso mancante) ora dà "file
+  danneggiato o illeggibile" invece di un errore generico.
+- Le righe che iniziano dopo una pausa non partono più circa un secondo prima della voce:
+  la prima lettera non sentita dal modello veniva messa all'inizio della pausa.
+
 ## [3.6.0] - 2026-12-20
 
 ### Added

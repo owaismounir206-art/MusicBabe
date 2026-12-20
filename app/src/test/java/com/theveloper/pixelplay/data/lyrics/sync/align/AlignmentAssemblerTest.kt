@@ -27,6 +27,58 @@ class AlignmentAssemblerTest {
         assertFalse(result.looksMismatched)
     }
 
+    private fun alignmentOf(frames: Int, spans: List<Triple<Int, Int, Float>>): CtcAlignment {
+        val start = IntArray(spans.size) { spans[it].first }
+        val end = IntArray(spans.size) { spans[it].second }
+        return CtcAlignment(frames, start, end, FloatArray(spans.size) { spans[it].third }, start, end, 0.8, -1.0)
+    }
+
+    @Test
+    fun `an unheard first letter parked before a pause does not start the word early`() {
+        val vocab = listOf("<pad>", "|", "m", "e", "s", "i")
+        val lyrics = LyricsTextNormalizer(vocab, wordDelimiterId = 1, language = "it").normalize(listOf("Même si"))
+        // m e m e | s i: the first "m" was not heard and sits 1.2 s before the rest of the word.
+        val alignment = alignmentOf(
+            100,
+            listOf(
+                Triple(10, 11, 0.0f), Triple(70, 71, 0.3f), Triple(73, 74, 0.97f), Triple(74, 75, 0.2f),
+                Triple(76, 77, 0.5f), Triple(78, 79, 0.9f), Triple(80, 82, 0.8f),
+            ),
+        )
+        val word = AlignmentAssembler.assemble(lyrics, alignment, msPerFrame = 20.0).lines[0].words[0]
+        assertEquals(1_340L, word.startMs)
+        assertEquals(1_500L, word.endMs)
+    }
+
+    @Test
+    fun `an unheard last letter parked after a pause does not stretch the word`() {
+        val vocab = listOf("<pad>", "|", "s", "i", "l", "a")
+        val lyrics = LyricsTextNormalizer(vocab, wordDelimiterId = 1, language = "it").normalize(listOf("si", "la"))
+        // s i | l a: the "i" was not heard and waits at the end of a 1 s pause.
+        val alignment = alignmentOf(
+            100,
+            listOf(Triple(10, 11, 0.9f), Triple(60, 61, 0.01f), Triple(62, 63, 0.5f), Triple(64, 65, 0.9f), Triple(66, 67, 0.9f)),
+        )
+        val result = AlignmentAssembler.assemble(lyrics, alignment, msPerFrame = 20.0)
+        assertEquals(200L, result.lines[0].startMs)
+        assertEquals(280L, result.lines[0].endMs)
+        assertEquals(1_280L, result.lines[1].startMs)
+    }
+
+    @Test
+    fun `heard letters and unheard letters close to the word keep their place`() {
+        val vocab = listOf("<pad>", "|", "a", "m", "o", "r", "e")
+        val lyrics = LyricsTextNormalizer(vocab, wordDelimiterId = 1, language = "it").normalize(listOf("amore"))
+        // A held "a" that was heard: its long gap to "m" is singing, not a parked letter.
+        val held = alignmentOf(200, listOf(Triple(10, 12, 0.6f), Triple(90, 91, 0.8f), Triple(93, 94, 0.8f), Triple(96, 97, 0.7f), Triple(98, 99, 0.6f)))
+        assertEquals(200L, AlignmentAssembler.assemble(lyrics, held, msPerFrame = 20.0).lines[0].startMs)
+        // A swallowed "a" right before the rest of the word: nothing to fix.
+        val close = alignmentOf(200, listOf(Triple(85, 86, 0.0f), Triple(90, 91, 0.8f), Triple(93, 94, 0.8f), Triple(96, 97, 0.7f), Triple(98, 99, 0.0f)))
+        val word = AlignmentAssembler.assemble(lyrics, close, msPerFrame = 20.0).lines[0].words[0]
+        assertEquals(1_700L, word.startMs)
+        assertEquals(1_980L, word.endMs)
+    }
+
     @Test
     fun `a weak run stretched over an intro is packed against the first heard word`() {
         // "Oh say can you" placed from 4.8 s on an intro; "by the dawn" clearly heard from 19.4 s.
