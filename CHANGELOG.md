@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.5.2] - 2026-12-20
+
+### Fixed
+- Testi: le righe lunghe (per esempio giapponese con la romanizzazione) non vengono più
+  tagliate ai lati e la seconda riga della romanizzazione resta visibile.
+- L'etichetta "Per riga" / "Parola per parola" non copre più il testo: ora è sotto
+  l'artista, in alto.
+- La riga attiva segue la musica a ogni fotogramma invece che ogni 250 ms, quindi il testo
+  non resta più indietro.
+- La sincronizzazione parola per parola sul dispositivo ora funziona anche con i brani
+  online, non solo con i file salvati sul telefono.
+
 ## [3.5.1] - 2026-12-17
 
 ### Added
