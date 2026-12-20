@@ -63,6 +63,7 @@ class LyricsSyncWorker @AssistedInject constructor(
     private val vocalSeparator: VocalSeparator,
     private val musicRepository: MusicRepository,
     private val localMusicVideos: com.theveloper.pixelplay.data.videos.LocalMusicVideoRepository,
+    private val youTubeStreamProxy: com.theveloper.pixelplay.data.youtube.YouTubeStreamProxy,
 ) : CoroutineWorker(appContext, params) {
 
     private val notifications = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -72,7 +73,8 @@ class LyricsSyncWorker @AssistedInject constructor(
     override suspend fun getForegroundInfo(): ForegroundInfo = foregroundInfo(SyncPhase.PREPARING, 0f)
 
     override suspend fun doWork(): Result = withContext(Dispatchers.Default) {
-        val uri = Uri.parse(inputData.getString(KEY_URI).orEmpty())
+        val sourceUri = inputData.getString(KEY_URI).orEmpty()
+        val online = Uri.parse(sourceUri).scheme == "youtube"
         val textFile = File(inputData.getString(KEY_TEXT_FILE).orEmpty())
         val expectedMs = inputData.getLong(KEY_DURATION_MS, 0L)
         val job = coroutineContext[Job]
@@ -89,7 +91,14 @@ class LyricsSyncWorker @AssistedInject constructor(
             val spec = store.specFor(language) ?: return@withContext fail(ERROR_LANGUAGE)
 
             report(SyncPhase.PREPARING, 0.5f)
-            val audioSha = cache.audioSha256(uri)
+            // Online songs are read through the app's local stream proxy; their cache key is the
+            // video id, since the bytes behind it are the same upload every time.
+            val uri = if (online) {
+                resolveOnline(sourceUri) ?: return@withContext fail(ERROR_AUDIO)
+            } else {
+                Uri.parse(sourceUri)
+            }
+            val audioSha = if (online) SyncCache.sha256(sourceUri.toByteArray()) else cache.audioSha256(uri)
             val textSha = SyncCache.sha256(text.toByteArray())
             val key = cache.key(audioSha, textSha, spec.id + if (prefs.isolateVoice) "+voice" else "")
             cache.get(key)?.let { cached ->
@@ -198,6 +207,12 @@ class LyricsSyncWorker @AssistedInject constructor(
             )
         )
     }
+
+    private suspend fun resolveOnline(uriString: String): Uri? = runCatching {
+        if (!youTubeStreamProxy.ensureReady(10_000L)) return@runCatching null
+        youTubeStreamProxy.warmUpStreamUrl(uriString)
+        youTubeStreamProxy.resolveYouTubeUri(uriString)?.let(Uri::parse)
+    }.onFailure { Timber.w(it, "Lyrics sync: cannot open the online stream") }.getOrNull()
 
     private fun fail(code: String): Result {
         notifications.cancel(NOTIFICATION_ID)

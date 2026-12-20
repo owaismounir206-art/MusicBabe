@@ -456,7 +456,7 @@ class LyricsStateHolder @Inject constructor(
         val scheduler = syncScheduler
         if (scheduler != null && known.any { it.isNotBlank() } && !syncModels?.specs.isNullOrEmpty()) {
             val uri = android.net.Uri.parse(currentSong.contentUriString)
-            if (uri.scheme != "content" && uri.scheme != "file") {
+            if (uri.scheme != "content" && uri.scheme != "file" && uri.scheme != "youtube") {
                 _messageEvents.tryEmit(getString(R.string.lyrics_audio_align_not_local))
                 return
             }

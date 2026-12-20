@@ -830,21 +830,12 @@ fun LyricsSheet(
                             .animateContentSize(), // Animate width changes
                         backgroundColor = backgroundColor, // Distinct solid background
                         contentColor = onBackgroundColor,
-                        isPlaying = isPlaying
-                    )
-                }
-
-                // Scena: says whether the lyrics are timed per word or per line. Derived from the data.
-                if (showSyncedLyrics == true && !lyrics?.synced.isNullOrEmpty()) {
-                    LyricsTimingChip(
-                        perWord = hasWordTimings || hasEstimatedWordTimings,
-                        estimated = hasEstimatedWordTimings,
-                        modifier = Modifier
-                            // Under the header, never over the title.
-                            .align(Alignment.TopStart)
-                            .zIndex(2f)
-                            .padding(top = 104.dp, start = 22.dp)
-                            .scenaRise(1)
+                        isPlaying = isPlaying,
+                        // Per word or per line, under the artist: floating over the list it covered
+                        // the lines scrolling by.
+                        timing = if (showSyncedLyrics == true && !lyrics?.synced.isNullOrEmpty()) {
+                            LyricsTiming(perWord = hasWordTimings || hasEstimatedWordTimings, estimated = hasEstimatedWordTimings)
+                        } else null
                     )
                 }
 
@@ -992,6 +983,8 @@ fun LyricsSheet(
                                 lines = displaySyncedLines ?: synced,
                                 listState = syncedListState,
                                 playbackPositionFlow = playbackPositionFlow,
+                                livePositionProvider = livePositionProvider,
+                                isPlaying = isPlaying,
                                 lyricsSyncOffset = lyricsSyncOffset,
                                 positionOverrideMs = previewSeekPositionMs,
                                 accentColor = lyricHighlightColor,
@@ -1557,6 +1550,9 @@ fun SyncedLyricsList(
     showRomanization: Boolean = true,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    /** The player's own position, read every frame while playing (the flow ticks every 250 ms). */
+    livePositionProvider: (() -> Long)? = null,
+    isPlaying: Boolean = false,
     footer: LazyListScope.() -> Unit = {}
 ) {
     val density = LocalDensity.current
@@ -1575,9 +1571,24 @@ fun SyncedLyricsList(
     val playbackPositionState = playbackPositionFlow.collectAsStateWithLifecycle()
     val latestSyncOffset by rememberUpdatedState(lyricsSyncOffset)
     val latestPositionOverride by rememberUpdatedState(positionOverrideMs)
+    // While playing, the position is read from the player at every frame: with the 250 ms ticks
+    // alone a line lit up to a quarter of a second late.
+    val livePosition = remember { mutableLongStateOf(-1L) }
+    val latestLiveProvider by rememberUpdatedState(livePositionProvider)
+    LaunchedEffect(isPlaying, livePositionProvider != null) {
+        if (!isPlaying || latestLiveProvider == null) {
+            livePosition.longValue = -1L
+            return@LaunchedEffect
+        }
+        while (true) {
+            withFrameMillis { }
+            livePosition.longValue = latestLiveProvider?.invoke() ?: -1L
+        }
+    }
     val positionState = remember {
         derivedStateOf {
-            latestPositionOverride ?: (playbackPositionState.value + latestSyncOffset).coerceAtLeast(0L)
+            val base = livePosition.longValue.takeIf { it >= 0L } ?: playbackPositionState.value
+            latestPositionOverride ?: (base + latestSyncOffset).coerceAtLeast(0L)
         }
     }
     val positionProvider: () -> Long = remember(positionState) { { positionState.value } }
@@ -2083,7 +2094,9 @@ fun LyricLineRow(
         .fillMaxWidth()
         .heightIn(min = 48.dp)
         .semantics { selected = isCurrentLine }
-        .clip(Scena.ControlShape)
+        // A small fixed radius: a pill (50%) shape on a line that wraps on three rows cut the
+        // glyphs on both sides.
+        .clip(LyricLineShape)
         .combinedClickable(
             onClickLabel = seekLabel,
             onLongClickLabel = if (onLongClick != null) shareLabel else null,
@@ -2190,6 +2203,9 @@ fun LyricLineRow(
         }
     }
 }
+
+/** Touch and ripple shape of a lyric line. */
+private val LyricLineShape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
 
 /** How long autoscroll waits after the user stops scrolling the lyrics. */
 private const val UserBrowseResumeMillis = 4_000L
@@ -2709,16 +2725,20 @@ private fun AudioAlignmentBanner(
     }
 }
 
+/** How the shown lyrics are timed. */
+private data class LyricsTiming(val perWord: Boolean, val estimated: Boolean)
+
 /** Scena: tells whether the current lyrics are timed per word or per line (derived from the data). */
 @Composable
 private fun LyricsTimingChip(
     perWord: Boolean,
     modifier: Modifier = Modifier,
-    estimated: Boolean = false
+    estimated: Boolean = false,
+    compact: Boolean = false,
 ) {
     val scena = MaterialTheme.scena
     Row(
-        modifier = modifier
+        modifier = if (compact) modifier else modifier
             .background(color = scena.bg2, shape = CircleShape)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2737,8 +2757,8 @@ private fun LyricsTimingChip(
                     else -> R.string.lyrics_scena_timing_line
                 }
             ),
-            style = scenaWide(12.sp),
-            color = scena.ink,
+            style = scenaWide(if (compact) 11.sp else 12.sp),
+            color = if (compact) scena.ink2 else scena.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -2751,7 +2771,8 @@ private fun LyricsTrackInfo(
     modifier: Modifier = Modifier,
     backgroundColor: Color,
     contentColor: Color,
-    isPlaying: Boolean
+    isPlaying: Boolean,
+    timing: LyricsTiming? = null,
 ) {
     if (song == null) return
 
@@ -2825,6 +2846,14 @@ private fun LyricsTrackInfo(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (timing != null) {
+                LyricsTimingChip(
+                    perWord = timing.perWord,
+                    estimated = timing.estimated,
+                    compact = true,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
         }
 
         PlayingEqIcon(
