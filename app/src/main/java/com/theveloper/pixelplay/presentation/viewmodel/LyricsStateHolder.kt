@@ -53,7 +53,6 @@ interface LyricsLoadCallback {
  */
 class LyricsTranslationCallbacks(
     val translate: suspend (String) -> Result<String>,
-    val generateSynced: (suspend (title: String, artist: String, durationMs: Long, existingLyrics: String?) -> Result<String>)? = null,
     val getString: (Int) -> String,
     val getErrorString: (String) -> String
 )
@@ -75,13 +74,15 @@ class LyricsStateHolder @Inject constructor(
     private val syncCache: com.theveloper.pixelplay.data.lyrics.sync.SyncCache? = null,
     private val syncModels: com.theveloper.pixelplay.data.lyrics.sync.model.SyncModelStore? = null,
 ) {
-    /** Library songs keep lyrics in the database; imported music videos keep them with the video. */
+    /**
+     * Library songs keep lyrics in the database, online songs in the lyrics file cache, imported
+     * music videos with the video.
+     */
     private suspend fun persistLyrics(song: Song, rawLyrics: String) {
-        val songId = song.id.toLongOrNull()
         when {
-            songId != null -> musicRepository.updateLyrics(songId, rawLyrics)
             song.id.startsWith(com.theveloper.pixelplay.data.videos.LocalMusicVideo.SONG_ID_PREFIX) ->
                 localMusicVideos?.saveLyrics(song.id, rawLyrics)
+            song.id.isNotEmpty() -> musicRepository.saveSongLyrics(song.id, rawLyrics)
         }
     }
 
@@ -497,20 +498,6 @@ class LyricsStateHolder @Inject constructor(
     }
 
     /**
-     * Lyrics written by Gemini listening to the song (the user's own key; the audio is uploaded).
-     * Opt-in alternative to on-device Whisper.
-     */
-    fun transcribeLyricsWithCloudAi(
-        currentSong: Song,
-        getString: (Int) -> String,
-        transcribe: suspend (Song) -> Result<List<SyncedLine>>
-    ) {
-        runAudioLyricsJob(currentSong, getString, R.string.lyrics_audio_cloud_started, MBLRC_SOURCE_GEMINI) {
-            transcribe(currentSong)
-        }
-    }
-
-    /**
      * Sync with the AI: the lyrics text and the audio go to Gemini, which answers with every line
      * and word placed on the audio (an .mblrc). Without lyrics it writes them from the audio.
      */
@@ -688,96 +675,11 @@ class LyricsStateHolder @Inject constructor(
         }
     }
 
-    /**
-     * Generates and synchronizes lyrics via the configured AI provider.
-     *
-     * The AI result is the only accepted source: no synthetic/estimated timing is fabricated,
-     * per the app policy that lyrics must be real. When [autoMode] is true (automatic sync
-     * triggered by playback) the operation is silent — no progress toast and no failure toasts —
-     * so background generation never spams the UI.
-     */
-    fun generateSyncedLyricsViaAi(
-        currentSong: Song,
-        cb: LyricsTranslationCallbacks,
-        autoMode: Boolean = false
-    ) {
-        val songId = currentSong.id.toLongOrNull() ?: return
-
-        scope?.launch {
-            if (!autoMode) {
-                _messageEvents.emit(cb.getString(R.string.ai_lyrics_sync_in_progress))
-            }
-
-            val existingPlainLyrics = withContext(Dispatchers.IO) {
-                currentSong.lyrics?.takeIf { it.isNotBlank() }
-                    ?: readLocalLyricsFile(currentSong)
-                    ?: readEmbeddedLyricsFromFile(currentSong)
-                    ?: musicRepository.getStoredLyrics(currentSong)?.second
-            }
-
-            // Without the real lyrics the model would have to write them from memory: Gemini blocks
-            // that for copyrighted songs (empty "RECITATION" answer after a long wait) and other
-            // models invent words. Only timing of lyrics we already have is asked from the AI.
-            if (existingPlainLyrics.isNullOrBlank()) {
-                if (!autoMode) {
-                    _messageEvents.emit(cb.getString(R.string.ai_lyrics_need_plain_text))
-                }
-                return@launch
-            }
-
-            val durationMs = currentSong.duration.coerceAtLeast(30_000L)
-
-            val aiResult = cb.generateSynced?.invoke(
-                currentSong.title,
-                currentSong.displayArtist,
-                durationMs,
-                existingPlainLyrics
-            )
-
-            var lrcToImport: String? = null
-
-            if (aiResult != null && aiResult.isSuccess) {
-                val content = aiResult.getOrNull()?.trim()
-                if (!content.isNullOrBlank()) {
-                    lrcToImport = content
-                }
-            }
-
-            if (lrcToImport != null) {
-                val validation = LyricsImportSecurity.validateImportedLrcContent(lrcToImport)
-                if (validation is LyricsImportValidationResult.Valid) {
-                    importLyricsFromFile(songId, validation.value, currentSong)
-                    _messageEvents.emit(
-                        if (autoMode) "Testo sincronizzato generato automaticamente per ${currentSong.title}"
-                        else "Testo sincronizzato generato con successo!"
-                    )
-                    _searchUiState.value = LyricsSearchUiState.Success(validation.value.parsedLyrics)
-                } else if (!autoMode) {
-                    val reason = (validation as LyricsImportValidationResult.Invalid).reason
-                    _messageEvents.emit(
-                        cb.getErrorString(cb.getString(LyricsImportSecurity.messageResFor(reason)))
-                    )
-                }
-            } else if (!autoMode) {
-                val error = aiResult?.exceptionOrNull()
-                if (error?.message?.contains("key", ignoreCase = true) == true ||
-                    error?.message?.contains("config", ignoreCase = true) == true
-                ) {
-                    _messageEvents.emit(cb.getString(R.string.ai_state_error_api_key))
-                } else {
-                    _messageEvents.emit(cb.getString(R.string.ai_lyrics_sync_failed))
-                }
-            }
-        }
-    }
-
-
-    fun resetLyrics(songId: Long) {
-
+    fun resetLyrics(songId: String) {
         resetSearchState()
         scope?.launch {
-            musicRepository.resetLyrics(songId)
-            _songUpdates.emit(Song.emptySong().copy(id = songId.toString()) to null)
+            musicRepository.resetSongLyrics(songId)
+            _songUpdates.emit(Song.emptySong().copy(id = songId) to null)
         }
     }
 

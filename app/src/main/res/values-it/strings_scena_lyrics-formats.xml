@@ -9,5 +9,4 @@
     <string name="scena_lyrics_formats_error_invalid">Il file non contiene testi validi.</string>
 
     <!-- Lyrics options sheet -->
-    <string name="scena_lyrics_formats_generate_synced_via_ai">Crea testo sincronizzato con AI</string>
 </resources>

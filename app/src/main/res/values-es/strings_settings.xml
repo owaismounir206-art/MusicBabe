@@ -198,11 +198,6 @@
     <string name="settings_carousel_style_subtitle">Elige la apariencia para el carrusel de álbumes.</string>
     <string name="settings_carousel_no_peek">Sin vista lateral</string>
     <string name="settings_carousel_one_peek">Una vista lateral</string>
-    <string name="settings_home_collage_section">Collage de inicio</string>
-    <string name="settings_collage_pattern_title">Patrón del collage</string>
-    <string name="settings_collage_pattern_subtitle">Elige la disposición de formas para el collage de Tu Mix.</string>
-    <string name="settings_auto_rotate_patterns_title">Rotar patrones automáticamente</string>
-    <string name="settings_auto_rotate_patterns_subtitle">Ciclar a través de los patrones de collage cada vez que visitas el Inicio.</string>
     <string name="settings_navigation_bar_section">Barra de navegación</string>
     <string name="settings_navbar_style_title">Estilo de la barra</string>
     <string name="settings_navbar_style_subtitle">Elige la apariencia para la barra de navegación.</string>
@@ -274,9 +269,6 @@
     <string name="settings_gain_mode_subtitle">Pista: normalizar cada canción. Álbum: normalizar por álbum.</string>
     <string name="settings_gain_mode_track">Pista</string>
     <string name="settings_gain_mode_album">Álbum</string>
-    <string name="settings_cast_section">Cast</string>
-    <string name="settings_cast_autoplay_title">Reproducción automática al conectar/desconectar Cast</string>
-    <string name="settings_cast_autoplay_subtitle">Empezar a reproducir inmediatamente después de cambiar las conexiones Cast.</string>
     <string name="settings_headphones_section">Auriculares</string>
     <string name="settings_headphones_resume_title">Reanudar al reconectar auriculares</string>
     <string name="settings_headphones_resume_subtitle">Si la reproducción se pausó al quitar los auriculares, reanudar al volver a conectarlos.</string>
@@ -462,10 +454,6 @@
     <string name="settings_palette_regenerating_progress">Regenerando paleta…</string>
     <string name="settings_dialog_palette_regenerated">Paleta regenerada para %1$s</string>
     <string name="settings_dialog_palette_regenerate_failed">No se pudo regenerar la paleta para %1$s</string>
-    <string name="settings_diagnostics_section">Diagnóstico</string>
-    <string name="settings_trigger_crash_title">Provocar cierre forzado de prueba</string>
-    <string name="settings_trigger_crash_subtitle">Simular un fallo para probar el sistema de informe de errores.</string>
-    <string name="settings_dev_test_crash_message">Cierre forzado de prueba provocado desde las Opciones de Desarrollador - Esto es intencionado para probar el sistema de informe de errores.</string>
 
     <!-- Experimental settings -->
     <string name="settings_exp_screen_title">Experimental</string>

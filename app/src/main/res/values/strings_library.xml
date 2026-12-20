@@ -39,6 +39,8 @@
     <string name="library_sort_toggle_playlist_view">Playlist View</string>
     <string name="library_view_mode_grid">Grid</string>
     <string name="library_view_mode_list">List</string>
+    <string name="library_song_style_compact">Compact</string>
+    <string name="library_song_style_cards">Cards</string>
     <string name="library_storage_internal">Internal</string>
     <string name="library_storage_sd_card">SD Card</string>
     <string name="library_storage_sd_card_unavailable">SD card is not available right now.</string>

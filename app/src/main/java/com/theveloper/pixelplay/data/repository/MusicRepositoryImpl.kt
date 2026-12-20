@@ -964,6 +964,14 @@ class MusicRepositoryImpl @Inject constructor(
         lyricsRepository.updateLyrics(songId, lyrics)
     }
 
+    override suspend fun saveSongLyrics(songId: String, lyrics: String) {
+        lyricsRepository.saveSongLyrics(songId, lyrics)
+    }
+
+    override suspend fun resetSongLyrics(songId: String) {
+        lyricsRepository.resetSongLyrics(songId)
+    }
+
     override suspend fun resetLyrics(songId: Long) {
         lyricsRepository.resetLyrics(songId)
     }

@@ -164,6 +164,11 @@
     <string name="lyrics_reset_dialog_message">Sei sicuro di voler reimpostare il testo per questo brano?</string>
     <string name="lyrics_appearance_section">Aspetto</string>
     <string name="lyrics_appearance_alignment">Allineamento</string>
+    <string name="lyrics_appearance_style">Stile</string>
+    <string name="lyrics_style_scena">Scena</string>
+    <string name="lyrics_style_fill">Riempimento</string>
+    <string name="lyrics_style_minimal">Essenziale</string>
+    <string name="lyrics_style_bubbles">Bolle</string>
     <string name="lyrics_appearance_align_left">Allinea testo a sinistra</string>
     <string name="lyrics_appearance_align_center">Allinea testo al centro</string>
     <string name="lyrics_appearance_align_right">Allinea testo a destra</string>

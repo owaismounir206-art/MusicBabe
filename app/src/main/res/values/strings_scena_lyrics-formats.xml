@@ -10,5 +10,4 @@
     <string name="scena_lyrics_formats_error_invalid">File does not contain valid lyrics.</string>
 
     <!-- Lyrics options sheet -->
-    <string name="scena_lyrics_formats_generate_synced_via_ai">Create synced lyrics with AI</string>
 </resources>

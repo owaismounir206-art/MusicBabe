@@ -61,7 +61,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.model.Lyrics
+import com.theveloper.pixelplay.presentation.components.LyricsStyle
+import com.theveloper.pixelplay.presentation.components.StylePicker
+import com.theveloper.pixelplay.presentation.components.StylePickerOption
 import com.theveloper.pixelplay.presentation.components.ToggleSegmentButton
+import androidx.compose.material.icons.automirrored.rounded.ShortText
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
+import androidx.compose.material.icons.rounded.FormatColorFill
 import com.theveloper.pixelplay.presentation.components.player.BottomToggleRow
 import androidx.compose.ui.text.style.TextOverflow
 
@@ -76,10 +82,8 @@ fun LyricsMoreBottomSheet(
     onSaveLyricsAsLrc: () -> Unit,
     onResetImportedLyrics: () -> Unit,
     onTranslateViaAi: () -> Unit,
-    onGenerateSyncedLyricsViaAi: () -> Unit = {},
     onAlignLyricsToAudio: (() -> Unit)? = null,
     onWriteLyricsWithCloudAi: (() -> Unit)? = null,
-    onSaveLyricsAsMbLrc: (() -> Unit)? = null,
     onOpenLyricsEditor: (() -> Unit)? = null,
     onSearchOnline: (() -> Unit)? = null,
     isKaraokeEnabled: Boolean = false,
@@ -92,6 +96,8 @@ fun LyricsMoreBottomSheet(
     onKeepScreenOnChange: (Boolean) -> Unit,
     lyricsAlignment: String,
     onLyricsAlignmentChange: (String) -> Unit,
+    lyricsStyle: LyricsStyle = LyricsStyle.Scena,
+    onLyricsStyleChange: (LyricsStyle) -> Unit = {},
     hasTranslatedLyrics: Boolean,
     hasRomanizedLyrics: Boolean,
     showTranslation: Boolean,
@@ -194,29 +200,6 @@ fun LyricsMoreBottomSheet(
                             .clickable {
                                 onDismissRequest()
                                 onTranslateViaAi()
-                            },
-                        colors = ListItemDefaults.colors(
-                            containerColor = Color.Transparent,
-                            headlineColor = contentColor,
-                            leadingIconColor = contentColor
-                        )
-                    )
-
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.scena_lyrics_formats_generate_synced_via_ai)) },
-                        leadingContent = {
-                            Icon(
-                                imageVector = Icons.Rounded.AutoAwesome,
-                                contentDescription = null
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(itemBackgroundColor)
-                            .clickable {
-                                onDismissRequest()
-                                onGenerateSyncedLyricsViaAi()
                             },
                         colors = ListItemDefaults.colors(
                             containerColor = Color.Transparent,
@@ -369,30 +352,6 @@ fun LyricsMoreBottomSheet(
                     )
                 }
 
-                if (onSaveLyricsAsMbLrc != null && !lyrics?.synced.isNullOrEmpty()) {
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.lyrics_save_mblrc)) },
-                        supportingContent = { Text(stringResource(R.string.lyrics_save_mblrc_desc)) },
-                        leadingContent = {
-                            Icon(painter = painterResource(R.drawable.rounded_lyrics_24), contentDescription = null)
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(itemBackgroundColor)
-                            .clickable {
-                                onDismissRequest()
-                                onSaveLyricsAsMbLrc()
-                            },
-                        colors = ListItemDefaults.colors(
-                            containerColor = Color.Transparent,
-                            headlineColor = contentColor,
-                            supportingColor = contentColor.copy(alpha = 0.7f),
-                            leadingIconColor = contentColor
-                        )
-                    )
-                }
-
                 // Reset imported lyrics
                 val resetShape = if (lyrics != null) {
                     RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
@@ -472,6 +431,30 @@ fun LyricsMoreBottomSheet(
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    Text(
+                        text = stringResource(R.string.lyrics_appearance_style),
+                        color = contentColor,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+
+                    val styleOptions = listOf(
+                        StylePickerOption(LyricsStyle.Scena, stringResource(R.string.lyrics_style_scena), Icons.Rounded.AutoAwesome),
+                        StylePickerOption(LyricsStyle.Fill, stringResource(R.string.lyrics_style_fill), Icons.Rounded.FormatColorFill),
+                        StylePickerOption(LyricsStyle.Minimal, stringResource(R.string.lyrics_style_minimal), Icons.AutoMirrored.Rounded.ShortText),
+                        StylePickerOption(LyricsStyle.Bubbles, stringResource(R.string.lyrics_style_bubbles), Icons.Rounded.ChatBubbleOutline)
+                    )
+                    StylePicker(
+                        options = styleOptions,
+                        selected = lyricsStyle,
+                        onSelect = onLyricsStyleChange,
+                        selectedColor = accentColor,
+                        onSelectedColor = onAccentColor,
+                        idleColor = containerColor,
+                        onIdleColor = contentColor.copy(alpha = 0.78f),
+                        labelColor = contentColor
+                    )
+
                     Text(
                         text = stringResource(R.string.lyrics_appearance_alignment),
                         color = contentColor,

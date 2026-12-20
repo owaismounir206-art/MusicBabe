@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,6 +44,12 @@ import com.theveloper.pixelplay.data.model.LibraryTabId
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.data.model.StorageFilter
 import com.theveloper.pixelplay.data.model.SortOption
+import com.theveloper.pixelplay.data.model.SongListStyle
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import com.theveloper.pixelplay.ui.theme.scena
 import com.theveloper.pixelplay.presentation.components.MiniPlayerHeight
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.presentation.components.subcomps.EnhancedSongListItem
@@ -83,10 +92,22 @@ fun LibrarySongsTab(
     onLocateCurrentSongVisibilityChanged: (Boolean) -> Unit = {},
     onRegisterLocateCurrentSongAction: ((() -> Unit)?) -> Unit = {},
     storageFilter: StorageFilter = StorageFilter.ALL,
-    hasCurrentSong: Boolean = false
+    hasCurrentSong: Boolean = false,
+    listStyle: SongListStyle = SongListStyle.List
 ) {
     val listState = rememberLazyListState()
     val dummyListState = rememberLazyListState()
+    // The Grid style scrolls its own state; the two are kept on the same track when switching.
+    val gridState = rememberLazyGridState()
+    val isGrid = listStyle == SongListStyle.Grid
+    val latestIsGrid by rememberUpdatedState(isGrid)
+    LaunchedEffect(isGrid) {
+        if (isGrid) {
+            gridState.scrollToItem(listState.firstVisibleItemIndex)
+        } else if (gridState.firstVisibleItemIndex > 0) {
+            listState.scrollToItem(gridState.firstVisibleItemIndex)
+        }
+    }
     val pullToRefreshState = rememberPullToRefreshState()
     val coroutineScope = rememberCoroutineScope()
     val visibilityCallback by rememberUpdatedState(onLocateCurrentSongVisibilityChanged)
@@ -129,6 +150,14 @@ fun LibrarySongsTab(
     LaunchedEffect(Unit) {
         playerViewModel.scrollToIndexEvent.collect { index ->
             if (index >= 0) {
+                if (latestIsGrid) {
+                    if (Math.abs(index - gridState.firstVisibleItemIndex) > 20) {
+                        gridState.scrollToItem(index)
+                    } else {
+                        gridState.animateScrollToItem(index)
+                    }
+                    return@collect
+                }
                  val firstVisible = listState.firstVisibleItemIndex
                  if (Math.abs(index - firstVisible) > 20) {
                      listState.scrollToItem(index)
@@ -161,6 +190,7 @@ fun LibrarySongsTab(
         pendingSongSortScrollReset = true
         songSortSawRefreshLoading = false
         listState.scrollToItem(0)
+        gridState.scrollToItem(0)
     }
 
     // Apply a second reset after paging finishes refresh, to avoid key-anchor jumps.
@@ -172,6 +202,7 @@ fun LibrarySongsTab(
         }
         if (!songSortSawRefreshLoading) return@LaunchedEffect
         listState.scrollToItem(0)
+        gridState.scrollToItem(0)
         pendingSongSortScrollReset = false
     }
     
@@ -181,7 +212,7 @@ fun LibrarySongsTab(
     // - If visible -> Hide button
     // - If not visible -> Show button
 
-    LaunchedEffect(currentSongListIndex, songs.itemCount, isLoading, listState, currentSongId) {
+    LaunchedEffect(currentSongListIndex, songs.itemCount, isLoading, listState, currentSongId, isGrid) {
         // If list is empty or loading, hide button
         if (songs.itemCount == 0 || isLoading) {
             visibilityCallback(false)
@@ -198,13 +229,16 @@ fun LibrarySongsTab(
 
         // If song IS loaded, check visibility using layout info
         snapshotFlow {
-            val layoutInfo = listState.layoutInfo
-            val visibleItems = layoutInfo.visibleItemsInfo
-            if (visibleItems.isEmpty()) {
+            val visibleIndices = if (isGrid) {
+                gridState.layoutInfo.visibleItemsInfo.map { it.index }
+            } else {
+                listState.layoutInfo.visibleItemsInfo.map { it.index }
+            }
+            if (visibleIndices.isEmpty()) {
                 false
             } else {
                 // Consider it visible if it's within the range of visible indices
-                currentSongListIndex in visibleItems.first().index..visibleItems.last().index
+                currentSongListIndex in visibleIndices.first()..visibleIndices.last()
             }
         }
             .distinctUntilChanged()
@@ -293,13 +327,41 @@ fun LibrarySongsTab(
                         )
                     }
                 ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
+                    if (isGrid) {
+                        LibrarySongsGrid(
+                            songs = songs,
+                            gridState = gridState,
+                            playerViewModel = playerViewModel,
+                            bottomBarHeight = bottomBarHeight,
+                            hasCurrentSong = hasCurrentSong,
+                            isSelectionMode = isSelectionMode,
+                            selectedSongIds = selectedSongIds,
+                            getSelectionIndex = getSelectionIndex,
+                            onSongLongPress = onSongLongPress,
+                            onSongSelectionToggle = onSongSelectionToggle,
+                            onMoreOptionsClick = onMoreOptionsClick,
+                            dragLabelProvider = songFastScrollLabelProvider
+                        )
+                    } else Box(modifier = Modifier.fillMaxSize()) {
                         val activeListState = if (songs.itemCount > 0) listState else dummyListState
+                        // Compact rows sit tight, cards get air between them.
+                        val rowSpacing = when (listStyle) {
+                            SongListStyle.Compact -> 0.dp
+                            SongListStyle.Cards -> 8.dp
+                            else -> 2.dp
+                        }
+                        val rowArtSize = when (listStyle) {
+                            SongListStyle.Compact -> 38.dp
+                            SongListStyle.Cards -> 60.dp
+                            else -> 50.dp
+                        }
+                        val scena = MaterialTheme.scena
+                        val isCards = listStyle == SongListStyle.Cards
                         LazyColumn(
                             modifier = Modifier
                                 .padding(start = LibraryScenaListEdge, end = if (LocalShowScrollbar.current && (activeListState.canScrollForward || activeListState.canScrollBackward)) 22.dp else LibraryScenaListEdge, bottom = 6.dp),
                             state = activeListState,
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalArrangement = Arrangement.spacedBy(rowSpacing),
                             contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
                         ) {
                             //item(key = "songs_top_spacer") { Spacer(Modifier.height(0.dp)) }
@@ -335,7 +397,10 @@ fun LibrarySongsTab(
                                         song = song,
                                         playerViewModel = playerViewModel,
                                         isSelected = isSelected,
-                                        //albumArtSize = 46.dp,
+                                        albumArtSize = rowArtSize,
+                                        dense = listStyle == SongListStyle.Compact,
+                                        containerColorOverride = if (isCards) scena.bg2.copy(alpha = 0.55f) else null,
+                                        highlightContainerColor = if (isCards) scena.bg3 else null,
                                         isSelectionMode = isSelectionMode,
                                         selectionIndex = if (isSelectionMode) getSelectionIndex(song.id) else null,
                                         onLongPress = rememberedOnLongPress,
@@ -373,5 +438,83 @@ fun LibrarySongsTab(
                 }
             }
         }
+    }
+}
+
+/** The Grid library style: covers in columns that fit the screen, with the same paging and scrollbar. */
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+private fun LibrarySongsGrid(
+    songs: LazyPagingItems<Song>,
+    gridState: LazyGridState,
+    playerViewModel: PlayerViewModel,
+    bottomBarHeight: Dp,
+    hasCurrentSong: Boolean,
+    isSelectionMode: Boolean,
+    selectedSongIds: Set<String>,
+    getSelectionIndex: (String) -> Int?,
+    onSongLongPress: (Song) -> Unit,
+    onSongSelectionToggle: (Song) -> Unit,
+    onMoreOptionsClick: (Song) -> Unit,
+    dragLabelProvider: (Int) -> String?
+) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        val showScrollbar = LocalShowScrollbar.current && (gridState.canScrollForward || gridState.canScrollBackward)
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 150.dp),
+            state = gridState,
+            modifier = Modifier.padding(
+                start = LibraryScenaListEdge,
+                end = if (showScrollbar) 22.dp else LibraryScenaListEdge,
+                bottom = 6.dp
+            ),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
+        ) {
+            items(
+                count = songs.itemCount,
+                key = { index -> songs.peek(index)?.id ?: index },
+                contentType = { "song_tile" }
+            ) { index ->
+                val song = songs[index]
+                if (song != null) {
+                    LibraryPlaybackAwareSongTile(
+                        song = song,
+                        playerViewModel = playerViewModel,
+                        isSelected = selectedSongIds.contains(song.id),
+                        selectionIndex = if (isSelectionMode) getSelectionIndex(song.id) else null,
+                        isSelectionMode = isSelectionMode,
+                        onLongPress = { onSongLongPress(song) },
+                        onMoreOptionsClick = onMoreOptionsClick,
+                        onClick = {
+                            if (isSelectionMode) onSongSelectionToggle(song)
+                            else playerViewModel.showAndPlaySongFromLibrary(song)
+                        }
+                    )
+                } else {
+                    // Placeholder: a cover-sized shimmer, so the grid does not jump when it lands.
+                    com.theveloper.pixelplay.presentation.components.ShimmerBox(
+                        modifier = Modifier
+                            .padding(6.dp)
+                            .fillMaxWidth()
+                            .aspectRatio(0.82f)
+                            .clip(com.theveloper.pixelplay.ui.theme.Scena.ArtShape)
+                    )
+                }
+            }
+        }
+
+        ExpressiveScrollBar(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(
+                    end = 4.dp,
+                    top = 16.dp,
+                    bottom = if (hasCurrentSong) bottomBarHeight + MiniPlayerHeight + 16.dp else bottomBarHeight + 16.dp
+                ),
+            gridState = gridState,
+            dragLabelProvider = dragLabelProvider
+        )
     }
 }

@@ -194,11 +194,6 @@
     <string name="settings_carousel_style_subtitle">Choisissez l\'apparence du carrousel d\'albums.</string>
     <string name="settings_carousel_no_peek">Sans aperçu</string>
     <string name="settings_carousel_one_peek">Un aperçu</string>
-    <string name="settings_home_collage_section">Pêle-mêle d\'accueil</string>
-    <string name="settings_collage_pattern_title">Motif du pêle-mêle</string>
-    <string name="settings_collage_pattern_subtitle">Choisissez la disposition des formes pour le pêle-mêle Votre Mix.</string>
-    <string name="settings_auto_rotate_patterns_title">Rotation auto des motifs</string>
-    <string name="settings_auto_rotate_patterns_subtitle">Changer de motif de pêle-mêle à chaque visite de l\'Accueil.</string>
     <string name="settings_navigation_bar_section">Barre de navigation</string>
     <string name="settings_navbar_style_title">Style de la barre de navigation</string>
     <string name="settings_navbar_style_subtitle">Choisissez l\'apparence de la barre de navigation.</string>
@@ -270,9 +265,6 @@
     <string name="settings_gain_mode_subtitle">Piste : normaliser chaque chanson. Album : normaliser par album.</string>
     <string name="settings_gain_mode_track">Piste</string>
     <string name="settings_gain_mode_album">Album</string>
-    <string name="settings_cast_section">Cast</string>
-    <string name="settings_cast_autoplay_title">Lecture auto lors de la connexion/déconnexion Cast</string>
-    <string name="settings_cast_autoplay_subtitle">Démarrer la lecture immédiatement après avoir changé de connexion Cast.</string>
     <string name="settings_headphones_section">Casque</string>
     <string name="settings_headphones_resume_title">Reprendre lors de la reconnexion du casque</string>
     <string name="settings_headphones_resume_subtitle">Si la lecture a été mise en pause car le casque a été retiré, elle reprendra automatiquement lors de sa reconnexion.</string>
@@ -458,10 +450,6 @@
     <string name="settings_palette_regenerating_progress">Régénération de la palette…</string>
     <string name="settings_dialog_palette_regenerated">Palette régénérée pour %1$s</string>
     <string name="settings_dialog_palette_regenerate_failed">Impossible de régénérer la palette pour %1$s</string>
-    <string name="settings_diagnostics_section">Diagnostics</string>
-    <string name="settings_trigger_crash_title">Déclencher un crash de test</string>
-    <string name="settings_trigger_crash_subtitle">Simuler un crash pour tester le système de rapport.</string>
-    <string name="settings_dev_test_crash_message">Crash de test déclenché depuis les options développeur - Ceci est intentionnel pour tester le système de rapport de crash</string>
 
     <!-- Experimental settings -->
     <string name="settings_exp_screen_title">Expérimental</string>

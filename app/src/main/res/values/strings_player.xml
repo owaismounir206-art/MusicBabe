@@ -164,6 +164,11 @@
     <string name="lyrics_reset_dialog_message">Are you sure you want to reset the lyrics for this song?</string>
     <string name="lyrics_appearance_section">Appearance</string>
     <string name="lyrics_appearance_alignment">Alignment</string>
+    <string name="lyrics_appearance_style">Style</string>
+    <string name="lyrics_style_scena">Scena</string>
+    <string name="lyrics_style_fill">Fill</string>
+    <string name="lyrics_style_minimal">Minimal</string>
+    <string name="lyrics_style_bubbles">Bubbles</string>
     <string name="lyrics_appearance_align_left">Align lyrics left</string>
     <string name="lyrics_appearance_align_center">Align lyrics center</string>
     <string name="lyrics_appearance_align_right">Align lyrics right</string>

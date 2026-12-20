@@ -198,11 +198,6 @@
     <string name="settings_carousel_style_subtitle">Velg utseende for albumkarusellen.</string>
     <string name="settings_carousel_no_peek">Ingen kikk</string>
     <string name="settings_carousel_one_peek">En kikk</string>
-    <string name="settings_home_collage_section">Hjem-kollasj</string>
-    <string name="settings_collage_pattern_title">Kollasj-mønster</string>
-    <string name="settings_collage_pattern_subtitle">Velg formarrangement for Din Mix-kollasjen.</string>
-    <string name="settings_auto_rotate_patterns_title">Roter mønstre automatisk</string>
-    <string name="settings_auto_rotate_patterns_subtitle">Bytt mønster hver gang du besøker Hjem-skjermen.</string>
     <string name="settings_navigation_bar_section">Navigasjonslinje</string>
     <string name="settings_navbar_style_title">NavBar-stil</string>
     <string name="settings_navbar_style_subtitle">Velg utseende for navigasjonslinjen.</string>
@@ -274,9 +269,6 @@
     <string name="settings_gain_mode_subtitle">Spor: normaliser hver sang. Album: normaliser per album.</string>
     <string name="settings_gain_mode_track">Spor</string>
     <string name="settings_gain_mode_album">Album</string>
-    <string name="settings_cast_section">Cast</string>
-    <string name="settings_cast_autoplay_title">Auto-spill ved cast-tilkobling/-frakobling</string>
-    <string name="settings_cast_autoplay_subtitle">Start avspilling umiddelbart etter bytte av cast-tilkoblinger.</string>
     <string name="settings_headphones_section">Hodetelefoner</string>
     <string name="settings_headphones_resume_title">Gjenoppta når hodetelefoner kobles til</string>
     <string name="settings_headphones_resume_subtitle">Hvis avspillingen stoppet fordi hodetelefoner ble fjernet, gjenoppta automatisk når de kobles til igjen.</string>
@@ -462,10 +454,6 @@
     <string name="settings_palette_regenerating_progress">Regenererer palett…</string>
     <string name="settings_dialog_palette_regenerated">Palett regenerert for %1$s</string>
     <string name="settings_dialog_palette_regenerate_failed">Kunne ikke regenerere palett for %1$s</string>
-    <string name="settings_diagnostics_section">Diagnostikk</string>
-    <string name="settings_trigger_crash_title">Utløs test-krasj</string>
-    <string name="settings_trigger_crash_subtitle">Simuler et krasj for å teste rapporteringssystemet.</string>
-    <string name="settings_dev_test_crash_message">Test-krasj utløst fra Utvikleralternativer – Dette er med hensikt for å teste rapporteringssystemet</string>
 
     <!-- Experimental settings -->
     <string name="settings_exp_screen_title">Eksperimentelt</string>

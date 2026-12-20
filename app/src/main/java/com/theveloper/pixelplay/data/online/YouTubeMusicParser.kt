@@ -53,6 +53,45 @@ object YouTubeMusicParser {
             .filterIsInstance<OnlineSongItem>()
             .distinctBy { it.videoId }
 
+    /**
+     * The songs of a YouTube Music queue or radio (a "next" response), each with its video type:
+     * `MUSIC_VIDEO_TYPE_ATV` is a song's audio track, `_OMV` its official video, `_UGC` anything
+     * else someone uploaded (covers, clips, memes, trailers), `_PODCAST_EPISODE` a podcast.
+     */
+    fun queueSongs(root: JsonElement): List<Pair<OnlineSongItem, String?>> =
+        findAll(root, "playlistPanelVideoRenderer").mapNotNull { r ->
+            val videoId = r.str("videoId") ?: return@mapNotNull null
+            val title = r["title"]?.let(::text).orEmpty()
+            if (title.isBlank()) return@mapNotNull null
+            val byline = r["longBylineText"]?.let(::runs).orEmpty()
+            val type = r["navigationEndpoint"]?.let { findFirst(it, "musicVideoType") }
+                ?.let { (it as? JsonPrimitive)?.contentOrNull }
+            OnlineSongItem(
+                videoId = videoId,
+                title = title,
+                artist = artistOf(byline),
+                album = albumOf(byline),
+                durationSeconds = r["lengthText"]?.let(::text)?.let(::parseDuration) ?: 0,
+                thumbnailUrl = r["thumbnail"]?.let(::bestThumbnail),
+            ) to type
+        }
+
+    /**
+     * The songs of a radio started from [seedVideoId]: audio tracks and official videos only, so a
+     * cover, a clip or a meme someone uploaded never passes for a song. The seed itself is left out.
+     */
+    fun radioSongs(root: JsonElement, seedVideoId: String): List<OnlineSongItem> =
+        queueSongs(root)
+            .filter { (song, type) ->
+                type in SONG_VIDEO_TYPES && song.videoId != seedVideoId &&
+                    (song.durationSeconds == 0L || song.durationSeconds in 30L..1200L)
+            }
+            .map { it.first }
+            .distinctBy { it.videoId }
+
+    /** Video types that are a song: its audio track or its official video. */
+    val SONG_VIDEO_TYPES = setOf("MUSIC_VIDEO_TYPE_ATV", "MUSIC_VIDEO_TYPE_OMV", "MUSIC_VIDEO_TYPE_OFFICIAL_SOURCE_MUSIC")
+
     /** Title, subtitle and art of an album, playlist or artist page. */
     fun header(root: JsonElement): Triple<String, String, String?>? {
         val header = (root as? JsonObject)?.get("header")
@@ -115,13 +154,16 @@ object YouTubeMusicParser {
         if (videoId != null) {
             val durationText = r["fixedColumns"]?.let(::text)?.takeIf { it.isNotBlank() }
                 ?: subtitleRuns.map { it.first.trim() }.lastOrNull { DURATION.matches(it) }
+            // A clip someone uploaded plays as the video it is, not as a song.
+            val videoType = findFirst(r, "musicVideoType")?.let { (it as? JsonPrimitive)?.contentOrNull }
             return OnlineSongItem(
                 videoId = videoId,
                 title = title,
                 artist = artistOf(subtitleRuns),
                 album = albumOf(subtitleRuns),
                 durationSeconds = durationText?.let(::parseDuration) ?: 0,
-                thumbnailUrl = thumb
+                thumbnailUrl = thumb,
+                isVideo = videoType == "MUSIC_VIDEO_TYPE_UGC"
             )
         }
         val browseId = findFirst(r["navigationEndpoint"] ?: r, "browseEndpoint")

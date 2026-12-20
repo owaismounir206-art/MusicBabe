@@ -39,6 +39,8 @@
     <string name="library_sort_toggle_playlist_view">Visualizzazione playlist</string>
     <string name="library_view_mode_grid">Griglia</string>
     <string name="library_view_mode_list">Elenco</string>
+    <string name="library_song_style_compact">Compatta</string>
+    <string name="library_song_style_cards">Schede</string>
     <string name="library_storage_internal">Interna</string>
     <string name="library_storage_sd_card">Scheda SD</string>
     <string name="library_storage_sd_card_unavailable">La scheda SD non è disponibile al momento.</string>

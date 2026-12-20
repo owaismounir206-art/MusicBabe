@@ -198,11 +198,6 @@
     <string name="settings_carousel_style_subtitle">Wie das Album-Karussell dargestellt wird.</string>
     <string name="settings_carousel_no_peek">Kein Peek</string>
     <string name="settings_carousel_one_peek">Ein Peek</string>
-    <string name="settings_home_collage_section">Home-Collage</string>
-    <string name="settings_collage_pattern_title">Collage-Muster</string>
-    <string name="settings_collage_pattern_subtitle">Formanordnung für die Collage in deinem Mix.</string>
-    <string name="settings_auto_rotate_patterns_title">Muster automatisch wechseln</string>
-    <string name="settings_auto_rotate_patterns_subtitle">Bei jedem Home-Besuch ein anderes Collage-Muster zeigen.</string>
     <string name="settings_navigation_bar_section">Navigationsleiste</string>
     <string name="settings_navbar_style_title">NavBar-Stil</string>
     <string name="settings_navbar_style_subtitle">Wie die Navigationsleiste aussieht.</string>
@@ -274,9 +269,6 @@
     <string name="settings_gain_mode_subtitle">Track: jeden Song einzeln normalisieren. Album: Lautstärke pro Album angleichen.</string>
     <string name="settings_gain_mode_track">Track</string>
     <string name="settings_gain_mode_album">Album</string>
-    <string name="settings_cast_section">Cast</string>
-    <string name="settings_cast_autoplay_title">Autoplay beim Cast-Wechsel</string>
-    <string name="settings_cast_autoplay_subtitle">Wiedergabe startet automatisch, wenn eine Cast-Verbindung hergestellt oder getrennt wird.</string>
     <string name="settings_headphones_section">Kopfhörer</string>
     <string name="settings_headphones_resume_title">Fortsetzen beim Wiederverbinden</string>
     <string name="settings_headphones_resume_subtitle">Wurde die Musik durch das Trennen der Kopfhörer pausiert, läuft sie beim Wiederverbinden weiter.</string>
@@ -462,10 +454,6 @@
     <string name="settings_palette_regenerating_progress">Palette wird neu generiert…</string>
     <string name="settings_dialog_palette_regenerated">Palette für %1$s neu generiert</string>
     <string name="settings_dialog_palette_regenerate_failed">Palette für %1$s konnte nicht neu generiert werden</string>
-    <string name="settings_diagnostics_section">Diagnose</string>
-    <string name="settings_trigger_crash_title">Test-Absturz auslösen</string>
-    <string name="settings_trigger_crash_subtitle">Crash simulieren, um das Absturz-Reporting zu testen.</string>
-    <string name="settings_dev_test_crash_message">Testabsturz aus den Entwickleroptionen ausgelöst – Dies ist für das Testen des Absturzberichtsystems vorgesehen</string>
 
     <!-- Experimental settings -->
     <string name="settings_exp_screen_title">Experimentell</string>

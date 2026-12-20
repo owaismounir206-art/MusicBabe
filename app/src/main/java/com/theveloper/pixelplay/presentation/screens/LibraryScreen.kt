@@ -146,6 +146,12 @@ import com.theveloper.pixelplay.data.model.Artist
 import com.theveloper.pixelplay.data.model.MusicFolder
 import com.theveloper.pixelplay.data.model.FolderSource
 import com.theveloper.pixelplay.data.model.Song
+import com.theveloper.pixelplay.data.model.SongListStyle
+import com.theveloper.pixelplay.presentation.components.StylePicker
+import com.theveloper.pixelplay.presentation.components.StylePickerOption
+import androidx.compose.material.icons.rounded.ViewHeadline
+import androidx.compose.material.icons.rounded.ViewAgenda
+import androidx.compose.material.icons.rounded.GridView
 import com.theveloper.pixelplay.data.model.SortOption
 import com.theveloper.pixelplay.data.model.StorageFilter
 import com.theveloper.pixelplay.presentation.components.MiniPlayerHeight
@@ -407,6 +413,7 @@ private data class LibraryScreenPlayerProjection(
     val currentFavoriteSortOption: SortOption = SortOption.LikedSongDateLiked,
     val currentFolderSortOption: SortOption = SortOption.FolderNameAZ,
     val isAlbumsListView: Boolean = false,
+    val songListStyle: SongListStyle = SongListStyle.List,
     val isSdCardAvailable: Boolean = false,
     val musicFolders: ImmutableList<MusicFolder> = persistentListOf(),
     val isLoadingLibraryCategories: Boolean = true,
@@ -428,6 +435,7 @@ private fun PlayerUiState.toLibraryScreenProjection(): LibraryScreenPlayerProjec
         currentFavoriteSortOption = currentFavoriteSortOption,
         currentFolderSortOption = currentFolderSortOption,
         isAlbumsListView = isAlbumsListView,
+        songListStyle = songListStyle,
         isSdCardAvailable = isSdCardAvailable,
         musicFolders = musicFolders,
         isLoadingLibraryCategories = isLoadingLibraryCategories,
@@ -1380,6 +1388,37 @@ fun LibraryScreen(
                                             )
                                         }
                                     }
+                                } else if (currentTabId == LibraryTabId.SONGS) {
+                                    {
+                                        // Songs tab: list, compact, cards or grid.
+                                        StylePicker(
+                                            options = listOf(
+                                                StylePickerOption(
+                                                    SongListStyle.List,
+                                                    stringResource(R.string.library_view_mode_list),
+                                                    Icons.AutoMirrored.Rounded.ViewList
+                                                ),
+                                                StylePickerOption(
+                                                    SongListStyle.Compact,
+                                                    stringResource(R.string.library_song_style_compact),
+                                                    Icons.Rounded.ViewHeadline
+                                                ),
+                                                StylePickerOption(
+                                                    SongListStyle.Cards,
+                                                    stringResource(R.string.library_song_style_cards),
+                                                    Icons.Rounded.ViewAgenda
+                                                ),
+                                                StylePickerOption(
+                                                    SongListStyle.Grid,
+                                                    stringResource(R.string.library_view_mode_grid),
+                                                    Icons.Rounded.GridView
+                                                )
+                                            ),
+                                            selected = playerUiState.songListStyle,
+                                            onSelect = { playerViewModel.setSongListStyle(it) },
+                                            idleColor = MaterialTheme.colorScheme.surfaceContainerLow
+                                        )
+                                    }
                                 } else null,
                                 sourceToggleContent = if (isFoldersTab && ENABLE_FOLDERS_SOURCE_TOGGLE) {
                                     {
@@ -1524,7 +1563,8 @@ fun LibraryScreen(
                                             onRegisterLocateCurrentSongAction = { songsLocateAction = it },
                                             sortOption = playerUiState.currentSongSortOption,
                                             storageFilter = playerUiState.currentStorageFilter,
-                                            hasCurrentSong = hasCurrentSong
+                                            hasCurrentSong = hasCurrentSong,
+                                            listStyle = playerUiState.songListStyle
                                         )
                                     }
                                     LibraryTabId.ALBUMS -> {

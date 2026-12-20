@@ -320,6 +320,11 @@ interface MusicRepository {
 
     suspend fun updateLyrics(songId: Long, lyrics: String)
 
+    /** Saves lyrics for any song, online tracks included (see LyricsRepository.saveSongLyrics). */
+    suspend fun saveSongLyrics(songId: String, lyrics: String)
+
+    suspend fun resetSongLyrics(songId: String)
+
     suspend fun resetLyrics(songId: Long)
 
     suspend fun resetAllLyrics()

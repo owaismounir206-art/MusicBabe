@@ -43,6 +43,15 @@ interface LyricsRepository {
      * Update lyrics for a song in the database.
      */
     suspend fun updateLyrics(songId: Long, lyricsContent: String)
+
+    /**
+     * Saves lyrics for any song: library songs in the database, songs outside it (online tracks)
+     * in the lyrics file cache, so they are still there the next time the song plays.
+     */
+    suspend fun saveSongLyrics(songId: String, lyricsContent: String)
+
+    /** Removes the saved lyrics of any song (see [saveSongLyrics]). */
+    suspend fun resetSongLyrics(songId: String)
     
     /**
      * Reset lyrics for a song (remove from database and cache).

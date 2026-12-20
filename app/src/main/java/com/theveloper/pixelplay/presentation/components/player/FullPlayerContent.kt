@@ -12,6 +12,8 @@ import com.theveloper.pixelplay.data.model.Lyrics
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import kotlinx.coroutines.flow.collectLatest
+import com.theveloper.pixelplay.presentation.components.progressOutline
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -1066,7 +1068,6 @@ fun FullPlayerContent(
             playbackSpeedProvider = playerViewModel::livePlaybackSpeed,
             onSetPlaybackSpeed = playerViewModel::setLivePlaybackSpeed,
             onTranslateViaAi = { playerViewModel.translateLyricsViaAi() },
-            onGenerateAiLyrics = { playerViewModel.generateSyncedLyricsViaAi() },
             onAlignLyricsToAudio = { playerViewModel.alignLyricsToAudio() },
             onWriteLyricsWithCloudAi = { playerViewModel.writeLyricsWithCloudAi() },
             onSaveLyricsAsMbLrc = playerViewModel::saveLyricsAsMbLrc,
@@ -1730,6 +1731,7 @@ private fun SongMetadataDisplaySection(
                 Box(
                     modifier = Modifier
                         .size(PlayerActionSize)
+                        .then(rememberLyricsSyncOutline(playerViewModel, chipContentColor))
                         .clip(PlayerActionShape)
                         .background(chipColor)
                         .clickable(role = Role.Button) { onClickLyrics() },
@@ -1826,7 +1828,9 @@ private fun SongMetadataDisplaySection(
                 }
 
                 FilledIconButton(
-                    modifier = Modifier.size(PlayerActionSize),
+                    modifier = Modifier
+                        .size(PlayerActionSize)
+                        .then(rememberLyricsSyncOutline(playerViewModel, chipContentColor)),
                     shape = PlayerActionShape,
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = chipColor,
@@ -1853,6 +1857,28 @@ private fun SongMetadataDisplaySection(
             )
         }
     }
+    }
+}
+
+/**
+ * Frame of the lyrics button: while lyrics are synced in the background, their progress runs
+ * along its edge. Only the drawing follows the progress; the player never recomposes for it.
+ */
+@Composable
+private fun rememberLyricsSyncOutline(playerViewModel: PlayerViewModel, color: Color): Modifier {
+    val progressState = playerViewModel.lyricsAudioAlignmentProgress.collectAsStateWithLifecycle()
+    val ring = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(progressState) {
+        androidx.compose.runtime.snapshotFlow { progressState.value }.collectLatest { progress ->
+            if (progress == null) ring.snapTo(0f) else ring.animateTo(progress / 100f, tween(600))
+        }
+    }
+    return remember(color) {
+        Modifier.progressOutline(
+            progress = { if (progressState.value != null) ring.value.coerceAtLeast(0.04f) else null },
+            shape = PlayerActionShape,
+            color = color
+        )
     }
 }
 

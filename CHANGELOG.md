@@ -7,9 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [3.5.2] - 2026-12-20
+## [3.6.0] - 2026-12-20
+
+### Added
+- Stili per i testi: nel menu ⋮ dei testi → Aspetto → Stile scegli tra Scena, Riempimento
+  (ogni parola si riempie mentre viene cantata), Essenziale e Bolle (le righe sono messaggi
+  in chat; la coda della bolla segue l'allineamento scelto).
+- Stili per i brani della Libreria: in "Ordina per" → Visualizzazione scegli tra Elenco,
+  Compatta, Schede e Griglia.
+- Nuove animazioni:
+  - quando scegli un brano: anelli che partono dalla copertina, un piccolo rimbalzo e una
+    scia di luce sulla riga; nella griglia un'onda sulla copertina;
+  - quando scrivi nella ricerca: la barra si illumina con una scia che scorre, la lente si
+    inclina a ogni lettera e i risultati entrano con un'animazione;
+  - mentre i testi si sincronizzano: un banner in basso con le barre "in ascolto" e una
+    barra di avanzamento ondulata, che puoi ridurre a una pillola con la percentuale; un
+    alone leggero sulla schermata dei testi; un anello di avanzamento sul pulsante dei
+    testi nel lettore; una scia di luce quando arrivano i nuovi tempi. La sincronizzazione
+    continua in background, con una notifica, anche se chiudi i testi.
 
 ### Fixed
+- Radio, coda automatica e scaffali online della Home (per esempio "Selezione rapida") non
+  propongono più video YouTube che non sono musica: ora usano i brani di YouTube Music e i
+  video musicali ufficiali.
+- I tempi sincronizzati dei brani online vengono salvati e non si perdono più.
+- "Scrivi il testo dall'audio" nella schermata dei testi vuota ora ascolta davvero il brano
+  (prima chiamava un'AI solo testo, che senza testo falliva).
 - Testi: le righe lunghe (per esempio giapponese con la romanizzazione) non vengono più
   tagliate ai lati e la seconda riga della romanizzazione resta visibile.
 - L'etichetta "Per riga" / "Parola per parola" non copre più il testo: ora è sotto
@@ -18,6 +41,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   non resta più indietro.
 - La sincronizzazione parola per parola sul dispositivo ora funziona anche con i brani
   online, non solo con i file salvati sul telefono.
+
+### Changed
+- Il salvataggio in formato .mblrc ora è dentro "Salva testi", come terza scelta, invece di
+  essere una voce a parte.
+
+### Removed
+- "Crea testo sincronizzato con AI" e "Sincronizzazione automatica testi (AI)": indovinavano
+  i tempi dal solo testo, senza ascoltare l'audio. Restano la sincronizzazione parola per
+  parola sul dispositivo e quella con Gemini, che ascoltano il brano.
+- Le impostazioni "Collage home": dopo il nuovo design della Home non avevano più effetto.
+- "Riproduzione automatica alla connessione/disconnessione cast": l'impostazione non veniva
+  mai letta.
+- "Attiva crash di test" nelle opzioni sviluppatore.
 
 ## [3.5.1] - 2026-12-17
 

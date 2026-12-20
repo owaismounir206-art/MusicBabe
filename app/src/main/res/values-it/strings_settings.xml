@@ -198,11 +198,6 @@
     <string name="settings_carousel_style_subtitle">Scegli l\'aspetto per il carosello album.</string>
     <string name="settings_carousel_no_peek">Nessuna anteprima</string>
     <string name="settings_carousel_one_peek">Una anteprima</string>
-    <string name="settings_home_collage_section">Collage home</string>
-    <string name="settings_collage_pattern_title">Pattern collage</string>
-    <string name="settings_collage_pattern_subtitle">Scegli la disposizione delle forme per il collage Your Mix.</string>
-    <string name="settings_auto_rotate_patterns_title">Rotazione automatica pattern</string>
-    <string name="settings_auto_rotate_patterns_subtitle">Cicla tra i pattern collage ogni volta che visiti Home.</string>
     <string name="settings_navigation_bar_section">Barra di navigazione</string>
     <string name="settings_navbar_style_title">Stile barra navigazione</string>
     <string name="settings_navbar_style_subtitle">Scegli l\'aspetto per la barra di navigazione.</string>
@@ -274,9 +269,6 @@
     <string name="settings_gain_mode_subtitle">Traccia: normalizza ogni brano. Album: normalizza per album.</string>
     <string name="settings_gain_mode_track">Traccia</string>
     <string name="settings_gain_mode_album">Album</string>
-    <string name="settings_cast_section">Cast</string>
-    <string name="settings_cast_autoplay_title">Riproduzione automatica alla connessione/disconnessione cast</string>
-    <string name="settings_cast_autoplay_subtitle">Inizia a riprodurre immediatamente dopo aver cambiato connessioni cast.</string>
     <string name="settings_headphones_section">Cuffie</string>
     <string name="settings_headphones_resume_title">Riprendi quando le cuffie si riconnettono</string>
     <string name="settings_headphones_resume_subtitle">Se la riproduzione era in pausa perché le cuffie erano state rimosse, riprendi automaticamente quando si riconnettono.</string>
@@ -310,9 +302,6 @@
     <string name="settings_safe_token_title">Modalità token sicuri</string>
     <string name="settings_safe_token_on">ATTIVA — Veloce ed economica. Invia dati minimi (~1K token) all\'AI.</string>
     <string name="settings_safe_token_off">SPENTA — Contesto profondo. Invia il profilo di ascolto completo (~8K token) per risultati più ricchi.</string>
-    <string name="settings_auto_lyrics_sync_title">Sincronizzazione automatica testi (AI)</string>
-    <string name="settings_auto_lyrics_sync_on">ATTIVA — Se non trova testi sincronizzati, l\'app li genera e li sincronizza con la canzone tramite AI.</string>
-    <string name="settings_auto_lyrics_sync_off">SPENTA — I testi vengono generati solo manualmente dalla schermata testi.</string>
     <string name="settings_credentials_section">Credenziali</string>
     <string name="settings_ai_api_key_title">Chiave API %1$s</string>
     <string name="settings_ai_api_key_subtitle">Ottieni da %1$s</string>
@@ -465,10 +454,6 @@
     <string name="settings_palette_regenerating_progress">Rigenerazione palette…</string>
     <string name="settings_dialog_palette_regenerated">Palette rigenerata per %1$s</string>
     <string name="settings_dialog_palette_regenerate_failed">Impossibile rigenerare la palette per %1$s</string>
-    <string name="settings_diagnostics_section">Diagnostica</string>
-    <string name="settings_trigger_crash_title">Attiva crash di test</string>
-    <string name="settings_trigger_crash_subtitle">Simula un crash per testare il sistema di segnalazione crash.</string>
-    <string name="settings_dev_test_crash_message">Crash di test attivato dalle Opzioni sviluppatore - Questo è intenzionale per testare il sistema di segnalazione crash</string>
 
     <!-- Experimental settings -->
     <string name="settings_exp_screen_title">Sperimentale</string>

@@ -160,7 +160,6 @@ import com.theveloper.pixelplay.data.backup.model.ModuleRestoreDetail
 import com.theveloper.pixelplay.data.backup.model.RestorePlan
 import com.theveloper.pixelplay.data.preferences.AppLanguage
 import com.theveloper.pixelplay.data.preferences.AppThemeMode
-import com.theveloper.pixelplay.data.preferences.CollagePattern
 import com.theveloper.pixelplay.data.preferences.CarouselStyle
 import com.theveloper.pixelplay.data.preferences.LaunchTab
 import com.theveloper.pixelplay.data.preferences.LibraryNavigationMode
@@ -649,26 +648,6 @@ fun SettingsCategoryScreen(
                                 )
                             }
 
-                            SettingsSubsection(title = stringResource(R.string.settings_home_collage_section)) {
-                                ThemeSelectorItem(
-                                    label = stringResource(R.string.settings_collage_pattern_title),
-                                    description = stringResource(R.string.settings_collage_pattern_subtitle),
-                                    options = CollagePattern.entries.associate { it.storageKey to it.label },
-                                    selectedKey = uiState.collagePattern.storageKey,
-                                    onSelectionChanged = { key ->
-                                        settingsViewModel.setCollagePattern(CollagePattern.fromStorageKey(key))
-                                    },
-                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_view_column_24), null, tint = MaterialTheme.colorScheme.onSecondaryContainer) }
-                                )
-                                SwitchSettingItem(
-                                    title = stringResource(R.string.settings_auto_rotate_patterns_title),
-                                    subtitle = stringResource(R.string.settings_auto_rotate_patterns_subtitle),
-                                    checked = uiState.collageAutoRotate,
-                                    onCheckedChange = { settingsViewModel.setCollageAutoRotate(it) },
-                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_shuffle_24), null, tint = MaterialTheme.colorScheme.onSecondaryContainer) }
-                                )
-                            }
-
                             SettingsSubsection(title = stringResource(R.string.settings_navigation_bar_section)) {
                                 ThemeSelectorItem(
                                     label = stringResource(R.string.settings_navbar_style_title),
@@ -819,17 +798,6 @@ fun SettingsCategoryScreen(
                                 }
                             }
 
-                            SettingsSubsection(title = stringResource(R.string.settings_cast_section)) {
-                                ThemeSelectorItem(
-                                    label = stringResource(R.string.settings_cast_autoplay_title),
-                                    description = stringResource(R.string.settings_cast_autoplay_subtitle),
-                                    options = mapOf("false" to stringResource(R.string.settings_label_enabled), "true" to stringResource(R.string.settings_label_disabled)),
-                                    selectedKey = if (uiState.disableCastAutoplay) "true" else "false",
-                                    onSelectionChanged = { settingsViewModel.setDisableCastAutoplay(it.toBoolean()) },
-                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_cast_24), null, tint = MaterialTheme.colorScheme.onSecondaryContainer) }
-                                )
-                            }
-
                             SettingsSubsection(title = stringResource(R.string.settings_volume_section)) {
                                 SwitchSettingItem(
                                     title = stringResource(R.string.settings_pause_on_volume_zero),
@@ -965,25 +933,6 @@ fun SettingsCategoryScreen(
                                             painterResource(R.drawable.rounded_monitoring_24),
                                             null,
                                             tint = if (uiState.isSafeTokenLimitEnabled) MaterialTheme.colorScheme.primary
-                                                   else MaterialTheme.colorScheme.tertiary,
-                                            modifier = Modifier.size(24.dp)
-                                        )
-                                    }
-                                )
-                                SwitchSettingItem(
-                                    title = stringResource(R.string.settings_auto_lyrics_sync_title),
-                                    subtitle = if (uiState.isAutoLyricsSyncEnabled) {
-                                        stringResource(R.string.settings_auto_lyrics_sync_on)
-                                    } else {
-                                        stringResource(R.string.settings_auto_lyrics_sync_off)
-                                    },
-                                    checked = uiState.isAutoLyricsSyncEnabled,
-                                    onCheckedChange = { settingsViewModel.setAutoLyricsSyncEnabled(it) },
-                                    leadingIcon = {
-                                        Icon(
-                                            painterResource(R.drawable.rounded_music_note_24),
-                                            null,
-                                            tint = if (uiState.isAutoLyricsSyncEnabled) MaterialTheme.colorScheme.primary
                                                    else MaterialTheme.colorScheme.tertiary,
                                             modifier = Modifier.size(24.dp)
                                         )
@@ -1428,7 +1377,10 @@ fun SettingsCategoryScreen(
                                 )
                             }
 
-                            SettingsSubsection(title = stringResource(R.string.settings_maintenance_section)) {
+                            SettingsSubsection(
+                                title = stringResource(R.string.settings_maintenance_section),
+                                addBottomSpace = false
+                            ) {
                                 ActionSettingsItem(
                                     title = stringResource(R.string.settings_force_daily_mix_title),
                                     subtitle = stringResource(R.string.settings_force_daily_mix_subtitle),
@@ -1456,18 +1408,6 @@ fun SettingsCategoryScreen(
                                     secondaryActionLabel = stringResource(R.string.settings_action_choose_song),
                                     onSecondaryAction = { showPaletteRegenerateSheet = true },
                                     enabled = paletteRegenerateTargets.isNotEmpty() && !isAnyPaletteRegenerateRunning
-                                )
-                            }
-
-                            SettingsSubsection(
-                                title = stringResource(R.string.settings_diagnostics_section),
-                                addBottomSpace = false
-                            ) {
-                                SettingsItem(
-                                    title = stringResource(R.string.settings_trigger_crash_title),
-                                    subtitle = stringResource(R.string.settings_trigger_crash_subtitle),
-                                    leadingIcon = { Icon(Icons.Outlined.Warning, null, tint = MaterialTheme.colorScheme.error) },
-                                    onClick = { settingsViewModel.triggerTestCrash() }
                                 )
                             }
                         }

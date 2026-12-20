@@ -198,11 +198,6 @@
     <string name="settings_carousel_style_subtitle">选择专辑轮播图的外观。</string>
     <string name="settings_carousel_no_peek">无预览 (No Peek)</string>
     <string name="settings_carousel_one_peek">单预览 (One Peek)</string>
-    <string name="settings_home_collage_section">首页拼图</string>
-    <string name="settings_collage_pattern_title">拼图模式</string>
-    <string name="settings_collage_pattern_subtitle">为“你的推荐”拼图选择形状排列方式。</string>
-    <string name="settings_auto_rotate_patterns_title">自动轮换模式</string>
-    <string name="settings_auto_rotate_patterns_subtitle">每次访问首页时循环切换拼图模式。</string>
     <string name="settings_navigation_bar_section">导航栏</string>
     <string name="settings_navbar_style_title">导航栏样式</string>
     <string name="settings_navbar_style_subtitle">选择导航栏的外观。</string>
@@ -274,9 +269,6 @@
     <string name="settings_gain_mode_subtitle">曲目：对每首歌曲进行标准化。专辑：按专辑进行标准化。</string>
     <string name="settings_gain_mode_track">曲目</string>
     <string name="settings_gain_mode_album">专辑</string>
-    <string name="settings_cast_section">投屏</string>
-    <string name="settings_cast_autoplay_title">连接/断开投屏时自动播放</string>
-    <string name="settings_cast_autoplay_subtitle">切换投屏连接后立即开始播放。</string>
     <string name="settings_headphones_section">耳机</string>
     <string name="settings_headphones_resume_title">耳机重新连接时恢复播放</string>
     <string name="settings_headphones_resume_subtitle">如果播放因拔出耳机而暂停，则在重新连接时自动恢复。</string>
@@ -462,10 +454,6 @@
     <string name="settings_palette_regenerating_progress">正在重新生成调色板…</string>
     <string name="settings_dialog_palette_regenerated">已为 %1$s 重新生成调色板</string>
     <string name="settings_dialog_palette_regenerate_failed">无法为 %1$s 重新生成调色板</string>
-    <string name="settings_diagnostics_section">诊断</string>
-    <string name="settings_trigger_crash_title">触发测试崩溃</string>
-    <string name="settings_trigger_crash_subtitle">模拟一次崩溃以测试崩溃报告系统。</string>
-    <string name="settings_dev_test_crash_message">测试崩溃是从开发者选项触发的 - 这是为了测试崩溃报告系统的有意行为</string>
 
     <!-- Experimental settings -->
     <string name="settings_exp_screen_title">实验性</string>

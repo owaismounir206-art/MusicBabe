@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
@@ -66,6 +67,10 @@ import com.theveloper.pixelplay.presentation.components.ShimmerBox
 import androidx.compose.ui.res.stringResource
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.presentation.components.SmartImage
+import com.theveloper.pixelplay.presentation.components.drawPickRings
+import com.theveloper.pixelplay.presentation.components.drawPickSweep
+import com.theveloper.pixelplay.presentation.components.pickPopScale
+import com.theveloper.pixelplay.presentation.components.rememberPickPulse
 import com.theveloper.pixelplay.ui.theme.Scena
 import com.theveloper.pixelplay.ui.theme.rememberScenaAnimationsEnabled
 import com.theveloper.pixelplay.ui.theme.scena
@@ -150,6 +155,10 @@ fun EnhancedSongListItem(
     selectionIndex: Int? = null,
     isSelectionMode: Boolean = false,
     showMoreOptionsButton: Boolean = true,
+    /** Tighter rows (the Compact library style): less padding, smaller type. */
+    dense: Boolean = false,
+    /** Tile colour of the current track; the raised Scena ground (bg2) when null. */
+    highlightContainerColor: Color? = null,
     onLongPress: () -> Unit = {},
     onMoreOptionsClick: (Song) -> Unit,
     onClick: () -> Unit
@@ -214,7 +223,7 @@ fun EnhancedSongListItem(
     val surfaceShape = customShape ?: Scena.CoverShape
 
     val baseContainerColor = containerColorOverride ?: Color.Transparent
-    val playbackContainerColor = lerpColor(baseContainerColor, scena.bg2, highlightProgress)
+    val playbackContainerColor = lerpColor(baseContainerColor, highlightContainerColor ?: scena.bg2, highlightProgress)
     val containerColor = lerpColor(playbackContainerColor, scena.bg3, selectionVisualProgress)
 
     val titleColor = scena.ink
@@ -292,6 +301,11 @@ fun EnhancedSongListItem(
             }
         }
 
+        // Picked: rings spread from the cover, the cover swells a little and a streak of light runs
+        // across the row. Rows that scroll into view already current stay still.
+        val pickPulse = rememberPickPulse(isHighlighted)
+        val pickColor = scena.acc
+
         // The row sinks slightly under the finger and springs back when released.
         var rowPressed by remember { mutableStateOf(false) }
         val pressScale by androidx.compose.animation.core.animateFloatAsState(
@@ -344,7 +358,13 @@ fun EnhancedSongListItem(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 0.dp),
+                    .drawBehind { drawPickSweep(pickPulse.value, pickColor) }
+                    .padding(
+                        start = if (dense) 6.dp else 8.dp,
+                        top = if (dense) 4.dp else 8.dp,
+                        bottom = if (dense) 4.dp else 8.dp,
+                        end = 0.dp
+                    ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (showAlbumArt) {
@@ -359,7 +379,23 @@ fun EnhancedSongListItem(
                     }
                     val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
 
-                    Box(modifier = Modifier.size(albumArtSize)) {
+                    Box(
+                        modifier = Modifier
+                            .size(albumArtSize)
+                            .drawBehind {
+                                drawPickRings(
+                                    progress = pickPulse.value,
+                                    color = pickColor,
+                                    cornerRadius = size.minDimension / 2f,
+                                    spread = size.minDimension * 0.34f
+                                )
+                            }
+                            .graphicsLayer {
+                                val pop = pickPopScale(pickPulse.value)
+                                scaleX = pop
+                                scaleY = pop
+                            }
+                    ) {
                         // The record: squircle at rest, a spinning disc for the current track.
                         Box(
                             modifier = Modifier
@@ -417,7 +453,7 @@ fun EnhancedSongListItem(
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.width(16.dp))
+                    Spacer(modifier = Modifier.width(if (dense) 12.dp else 16.dp))
                 } else {
                     Spacer(modifier = Modifier.width(4.dp))
                 }
@@ -428,7 +464,7 @@ fun EnhancedSongListItem(
                     if (isHighlighted && !isSelectionMode) {
                         AutoScrollingText(
                             text = song.title,
-                            style = MaterialTheme.typography.bodyLarge.copy(
+                            style = (if (dense) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge).copy(
                                 fontWeight = FontWeight.SemiBold,
                                 color = titleColor
                             ),
@@ -437,17 +473,17 @@ fun EnhancedSongListItem(
                     } else {
                         Text(
                             text = song.title,
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = if (dense) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             color = titleColor,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Spacer(modifier = Modifier.height(2.dp))
+                    if (!dense) Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = song.displayArtist,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = if (dense) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                         color = secondaryColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -477,7 +513,7 @@ fun EnhancedSongListItem(
                 if (showTrailingAction) {
                     IconButton(
                         onClick = { onMoreOptionsClick(song) },
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(if (dense) 40.dp else 48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.MoreVert,

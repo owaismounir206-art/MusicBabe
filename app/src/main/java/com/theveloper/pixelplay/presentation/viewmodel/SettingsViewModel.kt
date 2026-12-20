@@ -25,7 +25,6 @@ import com.theveloper.pixelplay.data.preferences.AlbumArtQuality
 import com.theveloper.pixelplay.data.preferences.AlbumArtColorAccuracy
 import com.theveloper.pixelplay.data.preferences.AlbumArtPaletteStyle
 import com.theveloper.pixelplay.data.preferences.AppLanguage
-import com.theveloper.pixelplay.data.preferences.CollagePattern
 import com.theveloper.pixelplay.data.preferences.FullPlayerLoadingTweaks
 import com.theveloper.pixelplay.data.preferences.ThemePreferencesRepository
 import com.theveloper.pixelplay.data.repository.LyricsRepository
@@ -68,7 +67,6 @@ data class SettingsUiState(
     val libraryNavigationMode: String = LibraryNavigationMode.TAB_ROW,
     val launchTab: String = LaunchTab.HOME,
     val keepPlayingInBackground: Boolean = true,
-    val disableCastAutoplay: Boolean = false,
     val pauseOnVolumeZero: Boolean = false,
     val resumeOnHeadsetReconnect: Boolean = false,
     val showQueueHistory: Boolean = true,
@@ -105,14 +103,11 @@ data class SettingsUiState(
     val backupHistory: List<BackupHistoryEntry> = emptyList(),
     val backupValidationErrors: List<ValidationError> = emptyList(),
     val isInspectingBackup: Boolean = false,
-    val collagePattern: CollagePattern = CollagePattern.default,
-    val collageAutoRotate: Boolean = false,
     val minSongDuration: Int = 10000,
     val minTracksPerAlbum: Int = 1,
     val replayGainEnabled: Boolean = false,
     val replayGainUseAlbumGain: Boolean = false,
     val isSafeTokenLimitEnabled: Boolean = true,
-    val isAutoLyricsSyncEnabled: Boolean = true,
     val showScrollbar: Boolean = true
 )
 
@@ -156,7 +151,6 @@ private sealed interface SettingsUiUpdate {
     
     data class Group2(
         val keepPlayingInBackground: Boolean,
-        val disableCastAutoplay: Boolean,
         val pauseOnVolumeZero: Boolean,
         val resumeOnHeadsetReconnect: Boolean,
         val showQueueHistory: Boolean,
@@ -557,9 +551,6 @@ class SettingsViewModel @Inject constructor(
     val isSafeTokenLimitEnabled: StateFlow<Boolean> = aiPreferencesRepository.isSafeTokenLimitEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
-    val isAutoLyricsSyncEnabled: StateFlow<Boolean> = aiPreferencesRepository.autoLyricsSyncEnabled
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
-
     val recentAiUsage: StateFlow<List<AiUsageEntity>> = aiUsageDao.getRecentUsages(20)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -613,18 +604,6 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             backupManager.getBackupHistory().collect { history ->
                 _uiState.update { it.copy(backupHistory = history) }
-            }
-        }
-
-        viewModelScope.launch {
-            userPreferencesRepository.collagePatternFlow.collect { pattern ->
-                _uiState.update { it.copy(collagePattern = pattern) }
-            }
-        }
-
-        viewModelScope.launch {
-            userPreferencesRepository.collageAutoRotateFlow.collect { autoRotate ->
-                _uiState.update { it.copy(collageAutoRotate = autoRotate) }
             }
         }
 
@@ -696,7 +675,6 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             combine<Any?, SettingsUiUpdate.Group2>(
                 userPreferencesRepository.keepPlayingInBackgroundFlow,
-                userPreferencesRepository.disableCastAutoplayFlow,
                 userPreferencesRepository.pauseOnVolumeZeroFlow,
                 userPreferencesRepository.resumeOnHeadsetReconnectFlow,
                 userPreferencesRepository.showQueueHistoryFlow,
@@ -718,31 +696,29 @@ class SettingsViewModel @Inject constructor(
             ) { values ->
                 SettingsUiUpdate.Group2(
                     keepPlayingInBackground = values[0] as Boolean,
-                    disableCastAutoplay = values[1] as Boolean,
-                    pauseOnVolumeZero = values[2] as Boolean,
-                    resumeOnHeadsetReconnect = values[3] as Boolean,
-                    showQueueHistory = values[4] as Boolean,
-                    isCrossfadeEnabled = values[5] as Boolean,
-                    hiFiModeEnabled = values[6] as Boolean,
-                    crossfadeDuration = values[7] as Int,
-                    persistentShuffleEnabled = values[8] as Boolean,
-                    folderBackGestureNavigation = values[9] as Boolean,
-                    lyricsSourcePreference = values[10] as LyricsSourcePreference,
-                    autoScanLrcFiles = values[11] as Boolean,
-                    blockedDirectories = @Suppress("UNCHECKED_CAST") (values[12] as Set<String>),
-                    hapticsEnabled = values[13] as Boolean,
-                    immersiveLyricsEnabled = values[14] as Boolean,
-                    immersiveLyricsTimeout = values[15] as Long,
-                    animatedLyricsBlurEnabled = values[16] as Boolean,
-                    animatedLyricsBlurStrength = values[17] as Float,
-                    disableBlurAllOver = values[18] as Boolean,
-                    showScrollbar = values[19] as Boolean
+                    pauseOnVolumeZero = values[1] as Boolean,
+                    resumeOnHeadsetReconnect = values[2] as Boolean,
+                    showQueueHistory = values[3] as Boolean,
+                    isCrossfadeEnabled = values[4] as Boolean,
+                    hiFiModeEnabled = values[5] as Boolean,
+                    crossfadeDuration = values[6] as Int,
+                    persistentShuffleEnabled = values[7] as Boolean,
+                    folderBackGestureNavigation = values[8] as Boolean,
+                    lyricsSourcePreference = values[9] as LyricsSourcePreference,
+                    autoScanLrcFiles = values[10] as Boolean,
+                    blockedDirectories = @Suppress("UNCHECKED_CAST") (values[11] as Set<String>),
+                    hapticsEnabled = values[12] as Boolean,
+                    immersiveLyricsEnabled = values[13] as Boolean,
+                    immersiveLyricsTimeout = values[14] as Long,
+                    animatedLyricsBlurEnabled = values[15] as Boolean,
+                    animatedLyricsBlurStrength = values[16] as Float,
+                    disableBlurAllOver = values[17] as Boolean,
+                    showScrollbar = values[18] as Boolean
                 )
             }.collect { update ->
                 _uiState.update { state ->
                     state.copy(
                         keepPlayingInBackground = update.keepPlayingInBackground,
-                        disableCastAutoplay = update.disableCastAutoplay,
                         pauseOnVolumeZero = update.pauseOnVolumeZero,
                         resumeOnHeadsetReconnect = update.resumeOnHeadsetReconnect,
                         showQueueHistory = update.showQueueHistory,
@@ -845,12 +821,6 @@ class SettingsViewModel @Inject constructor(
                 _uiState.update { it.copy(isSafeTokenLimitEnabled = enabled) }
             }
         }
-
-        viewModelScope.launch {
-            aiPreferencesRepository.autoLyricsSyncEnabled.collect { enabled ->
-                _uiState.update { it.copy(isAutoLyricsSyncEnabled = enabled) }
-            }
-        }
     }
 
     fun setAppRebrandDialogShown(wasShown: Boolean) {
@@ -947,18 +917,6 @@ class SettingsViewModel @Inject constructor(
         )
     }
 
-    fun setCollagePattern(pattern: CollagePattern) {
-        viewModelScope.launch {
-            userPreferencesRepository.setCollagePattern(pattern)
-        }
-    }
-
-    fun setCollageAutoRotate(enabled: Boolean) {
-        viewModelScope.launch {
-            userPreferencesRepository.setCollageAutoRotate(enabled)
-        }
-    }
-
     /** Fluido palette or the wallpaper's Material You colours. */
     val appPalette: StateFlow<String> = themePreferencesRepository.appPaletteFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), com.theveloper.pixelplay.data.preferences.AppPalette.FLUIDO)
@@ -1024,12 +982,6 @@ class SettingsViewModel @Inject constructor(
     fun setKeepPlayingInBackground(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setKeepPlayingInBackground(enabled)
-        }
-    }
-
-    fun setDisableCastAutoplay(disabled: Boolean) {
-        viewModelScope.launch {
-            userPreferencesRepository.setDisableCastAutoplay(disabled)
         }
     }
 
@@ -1196,12 +1148,6 @@ class SettingsViewModel @Inject constructor(
     fun setSafeTokenLimitEnabled(enabled: Boolean) {
         viewModelScope.launch {
             aiPreferencesRepository.setSafeTokenLimitEnabled(enabled)
-        }
-    }
-
-    fun setAutoLyricsSyncEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            aiPreferencesRepository.setAutoLyricsSyncEnabled(enabled)
         }
     }
 
@@ -1386,14 +1332,6 @@ class SettingsViewModel @Inject constructor(
     fun setNavBarCornerRadius(radius: Int) {
         viewModelScope.launch { userPreferencesRepository.setNavBarCornerRadius(radius) }
     }
-    /**
-     * Triggers a test crash to verify the crash handler is working correctly.
-     * This should only be used for testing in Developer Options.
-     */
-    fun triggerTestCrash() {
-        throw RuntimeException(context.getString(R.string.settings_dev_test_crash_message))
-    }
-
     fun resetSetupFlow() {
         viewModelScope.launch {
             userPreferencesRepository.setInitialSetupDone(false)

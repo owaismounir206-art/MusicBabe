@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.combinedClickable
 import com.theveloper.pixelplay.utils.LyricShareCard
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.LinearProgressIndicator
 import android.widget.Toast
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.data.model.Lyrics
@@ -14,6 +13,8 @@ import com.theveloper.pixelplay.R
 import androidx.activity.compose.BackHandler
 import com.theveloper.pixelplay.presentation.components.scoped.LyricsPredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.animation.SizeTransform
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.layout.ContentScale
@@ -80,6 +81,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -289,7 +291,6 @@ fun LyricsSheet(
     onSaveLyricsToFile: (Song, Lyrics, Boolean) -> Unit,
     onSaveCustomLyrics: (Song, String) -> Unit = { _, _ -> },
     onTranslateViaAi: () -> Unit,
-    onGenerateAiLyrics: () -> Unit = {},
     onAlignLyricsToAudio: (() -> Unit)? = null,
     onWriteLyricsWithCloudAi: (() -> Unit)? = null,
     onSaveLyricsAsMbLrc: ((Song, Lyrics) -> Unit)? = null,
@@ -373,6 +374,12 @@ fun LyricsSheet(
         context.dataStore.data.map { it[stringPreferencesKey("lyrics_alignment")] ?: "left" }
     }
     val lyricsAlignment by lyricsAlignmentFlow.collectAsStateWithLifecycle(initialValue = "left")
+
+    // Read the lyrics style (Scena, Fill, Minimal, Bubbles) from DataStore
+    val lyricsStyleFlow = remember(context) {
+        context.dataStore.data.map { LyricsStyle.fromKey(it[stringPreferencesKey(LyricsStylePreferenceKey)]) }
+    }
+    val lyricsStyle by lyricsStyleFlow.collectAsStateWithLifecycle(initialValue = LyricsStyle.Scena)
 
     // Read lyrics translation preference internally from DataStore
     val showLyricsTranslationFlow = remember(context) {
@@ -577,7 +584,12 @@ fun LyricsSheet(
                     onDismissLyricsSearch()
                 },
                 onImport = onImportLyrics,
-                onGenerateAiLyrics = onGenerateAiLyrics
+                onGenerateAiLyrics = {
+                    // No lyrics were found: write them from the audio, on the device.
+                    showFetchLyricsDialog = false
+                    onDismissLyricsSearch()
+                    onAlignLyricsToAudio?.invoke()
+                }
             )
         }
     }
@@ -652,6 +664,26 @@ fun LyricsSheet(
                             Text(stringResource(R.string.lyrics_save_plain))
                         }
                     }
+                    // Word timings, translation and singers too: the MusicBabe format.
+                    val saveMbLrc = onSaveLyricsAsMbLrc
+                    if (hasSynced && saveMbLrc != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = {
+                                showSaveLyricsDialog = false
+                                saveMbLrc(currentSong!!, lyrics!!)
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(stringResource(R.string.lyrics_save_mblrc))
+                        }
+                        Text(
+                            text = stringResource(R.string.lyrics_save_mblrc_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 12.dp, top = 4.dp, end = 12.dp)
+                        )
+                    }
                 }
             },
             confirmButton = {},
@@ -697,6 +729,23 @@ fun LyricsSheet(
         lyrics?.synced?.let(::withInstrumentalBreaks)
     }
     val hasEstimatedWordTimings = false
+
+    // A sync that has just finished and changed the lyrics gets one sweep of light down the lines.
+    var syncSweepTrigger by remember { mutableIntStateOf(0) }
+    val syncEndedAt = remember { longArrayOf(0L) }
+    val syncWasRunning = remember { booleanArrayOf(false) }
+    val syncRunning = audioAlignmentProgress != null
+    LaunchedEffect(syncRunning) {
+        if (!syncRunning && syncWasRunning[0]) syncEndedAt[0] = android.os.SystemClock.uptimeMillis()
+        syncWasRunning[0] = syncRunning
+    }
+    LaunchedEffect(lyrics) {
+        val ended = syncEndedAt[0]
+        if (ended != 0L && android.os.SystemClock.uptimeMillis() - ended < SyncSweepWindowMillis) {
+            syncEndedAt[0] = 0L
+            syncSweepTrigger++
+        }
+    }
 
     Scaffold(
         modifier = modifier
@@ -770,6 +819,16 @@ fun LyricsSheet(
         Box(modifier = Modifier.fillMaxSize()) {
             // Stage: the cover, blurred and dimmed, fills the screen behind the glowing lines.
             LyricsStageBackdrop(artUri = currentSong?.albumArtUriString, ground = containerColor)
+            // While the words are being synced on the device, light drifts behind the lines. The
+            // sheet stays fully usable and the sync carries on in the background if it is closed.
+            AnimatedVisibility(
+                visible = audioAlignmentProgress != null,
+                enter = fadeIn(tween(700)),
+                exit = fadeOut(tween(500)),
+                modifier = Modifier.matchParentSize()
+            ) {
+                LyricsSyncAmbience(color = accentColor, modifier = Modifier.fillMaxSize())
+            }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -839,17 +898,34 @@ fun LyricsSheet(
                     )
                 }
 
+                // The last values are kept so that the banner slides away showing what it showed.
+                val bannerMemory = remember { intArrayOf(0, 0) } // progress, phase string (0: none)
                 if (audioAlignmentProgress != null) {
+                    bannerMemory[0] = audioAlignmentProgress
+                    bannerMemory[1] = audioAlignmentPhase ?: 0
+                }
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = audioAlignmentProgress != null,
+                    enter = slideInVertically(tween(420, easing = Scena.EaseEmphasised)) { it } + fadeIn(tween(300)),
+                    exit = slideOutVertically(tween(320)) { it } + fadeOut(tween(220)),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .zIndex(3f)
+                        .padding(horizontal = Scena.Gutter, vertical = 12.dp)
+                ) {
                     AudioAlignmentBanner(
-                        progress = audioAlignmentProgress,
-                        phase = audioAlignmentPhase,
-                        onCancel = onCancelAudioAlignment,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .zIndex(3f)
-                            .padding(horizontal = Scena.Gutter, vertical = 12.dp)
+                        progress = audioAlignmentProgress ?: bannerMemory[0],
+                        phase = if (audioAlignmentProgress != null) audioAlignmentPhase else bannerMemory[1].takeIf { it != 0 },
+                        onCancel = onCancelAudioAlignment
                     )
                 }
+                LyricsSyncDoneSweep(
+                    trigger = syncSweepTrigger,
+                    color = accentColor,
+                    modifier = Modifier
+                        .matchParentSize()
+                        .zIndex(1.5f)
+                )
 
                 when (showSyncedLyrics) {
                     null -> {
@@ -956,12 +1032,14 @@ fun LyricsSheet(
                                                     Text(stringResource(R.string.common_import))
                                                 }
 
-                                                TextButton(
-                                                    onClick = onGenerateAiLyrics
-                                                ) {
-                                                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                                                    Spacer(modifier = Modifier.width(6.dp))
-                                                    Text(stringResource(R.string.lyrics_audio_transcribe_action))
+                                                if (onAlignLyricsToAudio != null) {
+                                                    TextButton(
+                                                        onClick = onAlignLyricsToAudio
+                                                    ) {
+                                                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                        Spacer(modifier = Modifier.width(6.dp))
+                                                        Text(stringResource(R.string.lyrics_audio_transcribe_action))
+                                                    }
                                                 }
                                             }
                                         }
@@ -1021,6 +1099,7 @@ fun LyricsSheet(
                                 animatedLyricsBlurStrength = animatedLyricsBlurStrength,
                                 immersiveMode = immersiveMode,
                                 lyricsAlignment = lyricsAlignment,
+                                lyricsStyle = lyricsStyle,
                                 showTranslation = showLyricsTranslation,
                                 showRomanization = showLyricsRomanization,
                                 footer = {
@@ -1092,6 +1171,7 @@ fun LyricsSheet(
                                         line = line,
                                         style = lyricsTextStyle,
                                         lyricsAlignment = lyricsAlignment,
+                                        lyricsStyle = lyricsStyle,
                                         showTranslation = if (hasTranslatedLyrics) showLyricsTranslation else true,
                                         showRomanization = if (hasRomanizedLyrics) showLyricsRomanization else true,
                                         modifier = Modifier.fillMaxWidth()
@@ -1304,16 +1384,10 @@ fun LyricsSheet(
                         resetLyricsForCurrentSong()
                     },
                     onTranslateViaAi = onTranslateViaAi,
-                    onGenerateSyncedLyricsViaAi = onGenerateAiLyrics,
                     onAlignLyricsToAudio = onAlignLyricsToAudio,
                     onWriteLyricsWithCloudAi = onWriteLyricsWithCloudAi,
                     isKaraokeEnabled = isKaraokeEnabled,
                     onToggleKaraoke = onToggleKaraoke,
-                    onSaveLyricsAsMbLrc = onSaveLyricsAsMbLrc?.let { save ->
-                        val song = currentSong
-                        val currentLyrics = lyrics
-                        if (song != null && currentLyrics != null) ({ save(song, currentLyrics) }) else null
-                    },
                     onOpenLyricsEditor = {
                         lyricsEditorInitialLiveSync = false
                         showLyricsEditorDialog = true
@@ -1345,6 +1419,14 @@ fun LyricsSheet(
                         coroutineScope.launch {
                             context.dataStore.edit { preferences ->
                                 preferences[stringPreferencesKey("lyrics_alignment")] = newAlignment
+                            }
+                        }
+                    },
+                    lyricsStyle = lyricsStyle,
+                    onLyricsStyleChange = { newStyle ->
+                        coroutineScope.launch {
+                            context.dataStore.edit { preferences ->
+                                preferences[stringPreferencesKey(LyricsStylePreferenceKey)] = newStyle.key
                             }
                         }
                     },
@@ -1546,6 +1628,7 @@ fun SyncedLyricsList(
     animatedLyricsBlurStrength: Float = 2.5f,
     immersiveMode: Boolean = false,
     lyricsAlignment: String = "left",
+    lyricsStyle: LyricsStyle = LyricsStyle.Scena,
     showTranslation: Boolean = true,
     showRomanization: Boolean = true,
     modifier: Modifier = Modifier,
@@ -1804,6 +1887,7 @@ fun SyncedLyricsList(
                             animatedLyricsBlurStrength = animatedLyricsBlurStrength,
                             immersiveMode = immersiveMode,
                             lyricsAlignment = duetAlignment(line),
+                            lyricsStyle = lyricsStyle,
                             showTranslation = showTranslation,
                             showRomanization = showRomanization,
                             accentColor = accentColor,
@@ -1888,6 +1972,7 @@ fun LyricLineRow(
     animatedLyricsBlurStrength: Float = 2.5f,
     immersiveMode: Boolean = false,
     lyricsAlignment: String = "left",
+    lyricsStyle: LyricsStyle = LyricsStyle.Scena,
     showTranslation: Boolean = true,
     showRomanization: Boolean = true,
     accentColor: Color,
@@ -1898,6 +1983,7 @@ fun LyricLineRow(
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
+    val isBubble = lyricsStyle == LyricsStyle.Bubbles
     val scena = MaterialTheme.scena
     val animationsEnabled = rememberScenaAnimationsEnabled()
     val density = LocalDensity.current
@@ -1941,18 +2027,31 @@ fun LyricLineRow(
         },
         label = "lineGrowth"
     )
-    val fontSp = lerp(baseSp, activeSp, growth)
-    val lineTextStyle = if (isCurrentLine) {
-        scenaDisplay(fontSp.sp).copy(lineHeight = (fontSp * 1.15f).sp)
-    } else {
-        scenaWide(fontSp.sp)
+    // Minimal keeps one size for every line; bubbles only swell a little, so they stay bubbles.
+    val fontSp = when (lyricsStyle) {
+        LyricsStyle.Scena, LyricsStyle.Fill -> lerp(baseSp, activeSp, growth)
+        LyricsStyle.Minimal -> baseSp
+        LyricsStyle.Bubbles -> lerp(baseSp, baseSp * BubbleActiveScale, growth)
+    }
+    val lineTextStyle = when {
+        lyricsStyle == LyricsStyle.Minimal -> scenaWide(fontSp.sp).copy(
+            fontWeight = if (isCurrentLine) FontWeight.Bold else FontWeight.Medium
+        )
+        isCurrentLine -> scenaDisplay(fontSp.sp).copy(lineHeight = (fontSp * 1.15f).sp)
+        else -> scenaWide(fontSp.sp)
     }
 
     // ─── Colour: ink2 (dim) until the line, or the word, is reached; then the single accent ──────
-    val restingAlpha = when (resolvedPhase) {
-        LyricLinePhase.Active -> 0.48f
-        LyricLinePhase.Past -> if (useAnimatedLyrics) 0.8f else 0.70f
-        LyricLinePhase.Future -> if (useAnimatedLyrics) 0.8f else 0.45f
+    val restingAlpha = when {
+        resolvedPhase == LyricLinePhase.Active -> 0.48f
+        // Minimal: the further a line is from the one being sung, the fainter it gets.
+        lyricsStyle == LyricsStyle.Minimal -> when (distanceFromCurrent) {
+            1 -> 0.62f
+            2 -> 0.42f
+            else -> 0.26f
+        }
+        resolvedPhase == LyricLinePhase.Past -> if (useAnimatedLyrics) 0.8f else 0.70f
+        else -> if (useAnimatedLyrics) 0.8f else 0.45f
     }
     // Every line is the lit colour at a lower opacity: unsung words of the active line at 48%,
     // past lines a bit more present than the coming ones.
@@ -1971,9 +2070,15 @@ fun LyricLineRow(
     val targetScale = if (useAnimatedLyrics) when (distanceFromCurrent) {
         0 -> if (immersiveMode) 1f else 1.04f; 1 -> 0.95f; else -> 0.85f
     } else 1f
-    val targetPadding = if (useAnimatedLyrics) when (distanceFromCurrent) {
-        0 -> 28.dp; 1 -> 16.dp; else -> 8.dp
-    } else if (isCurrentLine) 16.dp else 10.dp
+    val targetPadding = when {
+        useAnimatedLyrics -> when (distanceFromCurrent) {
+            0 -> 28.dp; 1 -> 16.dp; else -> 8.dp
+        }
+        // Minimal and bubbles keep their spacing: only the colour and the weight move.
+        lyricsStyle == LyricsStyle.Minimal || isBubble -> 10.dp
+        isCurrentLine -> 16.dp
+        else -> 10.dp
+    }
     val targetAlpha = if (useAnimatedLyrics) when (distanceFromCurrent) {
         0 -> 1.0f; 1 -> 0.6f; else -> 0.3f
     } else 1f
@@ -2088,22 +2193,52 @@ fun LyricLineRow(
         else -> TextAlign.Start
     }
 
+    // Bubbles: the active bubble takes a wash of the accent, the others the raised ground.
+    val bubbleColor by animateColorAsState(
+        targetValue = when {
+            !isBubble -> Color.Transparent
+            isCurrentLine -> accentColor.copy(alpha = 0.16f)
+            else -> scena.bg2.copy(alpha = 0.72f)
+        },
+        animationSpec = if (animationsEnabled) {
+            tween(durationMillis = 260, easing = Scena.EaseEmphasised)
+        } else {
+            snap()
+        },
+        label = "lineBubbleColor"
+    )
+    val lineShape = if (isBubble) lyricBubbleShape(lyricsAlignment) else LyricLineShape
+
     // 48 dp touch target; the 8 dp of inner padding leave room for the pop of a word that just lit
     // (it is drawn in a graphics layer, inside the clip of the row).
     val rowModifier = animatedModifier
         .fillMaxWidth()
+        // A bubble is as wide as its words, on the side of its voice.
+        .then(if (isBubble) Modifier.padding(vertical = 4.dp).wrapContentWidth(horizontalAlignment) else Modifier)
         .heightIn(min = 48.dp)
         .semantics { selected = isCurrentLine }
         // A small fixed radius: a pill (50%) shape on a line that wraps on three rows cut the
         // glyphs on both sides.
-        .clip(LyricLineShape)
+        .clip(lineShape)
+        .then(
+            when (lyricsStyle) {
+                LyricsStyle.Bubbles -> Modifier.drawBehind { drawRect(bubbleColor) }
+                // Fill: a band of the accent rises behind the line being sung.
+                LyricsStyle.Fill -> Modifier.drawBehind {
+                    if (growth > 0.01f) drawRect(accentColor.copy(alpha = 0.13f * growth.coerceIn(0f, 1f)))
+                }
+                else -> Modifier
+            }
+        )
         .combinedClickable(
             onClickLabel = seekLabel,
             onLongClickLabel = if (onLongClick != null) shareLabel else null,
             onLongClick = onLongClick,
             onClick = onClick
         )
-        .padding(vertical = verticalPadding, horizontal = 8.dp)
+        .padding(vertical = verticalPadding, horizontal = if (isBubble) 16.dp else 8.dp)
+    // Inside a bubble nothing may stretch to the full width, or every bubble would be a bar.
+    val fillWidthModifier = if (isBubble) Modifier else Modifier.fillMaxWidth()
 
     if (sanitizedWordClusters.isNullOrEmpty()) {
         // No word timings (SRT, line-level LRC): the whole line lights at once.
@@ -2121,9 +2256,7 @@ fun LyricLineRow(
                 style = lineTextStyle,
                 color = lineColor,
                 textAlign = textAlign,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp)
+                modifier = fillWidthModifier.padding(vertical = 4.dp)
             )
 
             LyricSecondaryLines(
@@ -2132,7 +2265,8 @@ fun LyricLineRow(
                 style = secondaryStyle,
                 romanizationColor = romanizationColor,
                 translationColor = translationColor,
-                textAlign = textAlign
+                textAlign = textAlign,
+                fillWidth = !isBubble
             )
         }
     } else {
@@ -2158,7 +2292,7 @@ fun LyricLineRow(
             horizontalAlignment = horizontalAlignment
         ) {
             FlowRow(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = fillWidthModifier,
                 horizontalArrangement = when (lyricsAlignment) {
                     "center" -> Arrangement.spacedBy(wordGap, Alignment.CenterHorizontally)
                     "right" -> Arrangement.spacedBy(wordGap, Alignment.End)
@@ -2183,7 +2317,9 @@ fun LyricLineRow(
                                         glow = isCurrentLine,
                                         highlightedColor = accentColor,
                                         unhighlightedColor = unlitColor,
-                                        positionProvider = readPosition
+                                        positionProvider = readPosition,
+                                        fillMode = lyricsStyle == LyricsStyle.Fill,
+                                        popEnabled = lyricsStyle == LyricsStyle.Scena || isBubble
                                     )
                                 }
                             }
@@ -2198,7 +2334,8 @@ fun LyricLineRow(
                 style = secondaryStyle,
                 romanizationColor = romanizationColor,
                 translationColor = translationColor,
-                textAlign = textAlign
+                textAlign = textAlign,
+                fillWidth = !isBubble
             )
         }
     }
@@ -2206,6 +2343,30 @@ fun LyricLineRow(
 
 /** Touch and ripple shape of a lyric line. */
 private val LyricLineShape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+
+/** How much the active bubble swells in the [LyricsStyle.Bubbles] style. */
+private const val BubbleActiveScale = 1.12f
+
+/** In the [LyricsStyle.Fill] style a word never takes longer than this to fill, even a held note. */
+private const val FillMaxWordMillis = 1_500L
+
+/**
+ * A chat bubble for a lyric line: round on every corner but the one under the voice's side, so
+ * the first voice speaks from the start edge and the second from the end edge.
+ */
+internal fun lyricBubbleShape(lyricsAlignment: String): androidx.compose.foundation.shape.RoundedCornerShape {
+    val round = 22.dp
+    val tail = 6.dp
+    return when (lyricsAlignment) {
+        "center" -> androidx.compose.foundation.shape.RoundedCornerShape(round)
+        "right" -> androidx.compose.foundation.shape.RoundedCornerShape(
+            topStart = round, topEnd = round, bottomEnd = tail, bottomStart = round
+        )
+        else -> androidx.compose.foundation.shape.RoundedCornerShape(
+            topStart = round, topEnd = round, bottomEnd = round, bottomStart = tail
+        )
+    }
+}
 
 /** How long autoscroll waits after the user stops scrolling the lyrics. */
 private const val UserBrowseResumeMillis = 4_000L
@@ -2246,17 +2407,17 @@ private fun LyricSecondaryLines(
     style: TextStyle,
     romanizationColor: Color,
     translationColor: Color,
-    textAlign: TextAlign
+    textAlign: TextAlign,
+    fillWidth: Boolean = true
 ) {
+    val widthModifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier
     if (!romanization.isNullOrBlank()) {
         Text(
             text = romanization,
             style = style,
             color = romanizationColor,
             textAlign = textAlign,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp)
+            modifier = widthModifier.padding(top = 4.dp)
         )
     }
 
@@ -2266,9 +2427,7 @@ private fun LyricSecondaryLines(
             style = style,
             color = translationColor,
             textAlign = textAlign,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 2.dp)
+            modifier = widthModifier.padding(top = 2.dp)
         )
     }
 }
@@ -2290,13 +2449,20 @@ fun LyricWordSpan(
     isCurrentWord: Boolean = isHighlighted,
     positionProvider: (() -> Long)? = null,
     endTimeMs: Long? = null,
-    glow: Boolean = false
+    glow: Boolean = false,
+    /** [LyricsStyle.Fill]: the word being sung fills with [highlightedColor] from start to end. */
+    fillMode: Boolean = false,
+    /** False turns the springy pop off (the Fill and Minimal styles). */
+    popEnabled: Boolean = true
 ) {
     val animationsEnabled = rememberScenaAnimationsEnabled()
+    val fills = fillMode && isCurrentWord && positionProvider != null
 
     val color by animateColorAsState(
-        targetValue = if (isHighlighted) highlightedColor else unhighlightedColor,
-        animationSpec = if (animationsEnabled) {
+        // While a word fills, its base stays unlit and the fill paints over it; the colour snaps
+        // when the next word takes over, so the filled word never flashes dim.
+        targetValue = if (isHighlighted && !fills) highlightedColor else unhighlightedColor,
+        animationSpec = if (animationsEnabled && !fillMode) {
             tween(durationMillis = 220, easing = Scena.EaseEmphasised)
         } else {
             snap()
@@ -2307,8 +2473,8 @@ fun LyricWordSpan(
     // Pop: up to ~1.08 when the word lights, then settle back to 1. Applied in the graphics layer, so
     // the layout is untouched and nothing recomposes while it runs.
     val pop = remember { Animatable(1f) }
-    LaunchedEffect(isCurrentWord, animationsEnabled) {
-        if (!animationsEnabled) {
+    LaunchedEffect(isCurrentWord, animationsEnabled, popEnabled) {
+        if (!animationsEnabled || !popEnabled) {
             pop.snapTo(1f)
             return@LaunchedEffect
         }
@@ -2327,16 +2493,44 @@ fun LyricWordSpan(
         pop.animateTo(1f, Scena.Springy)
     }
 
-    Text(
-        text = word.word,
-        style = style,
-        color = color,
-        // Scale applied at draw phase — zero layout impact per frame.
-        modifier = modifier.graphicsLayer {
-            scaleX = pop.value
-            scaleY = pop.value
+    if (fills) {
+        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val wordStart = word.time.toLong()
+        val fillMillis = ((endTimeMs ?: (wordStart + FillMaxWordMillis)) - wordStart)
+            .coerceIn(1L, FillMaxWordMillis)
+        Box(modifier = modifier) {
+            Text(text = word.word, style = style, color = color)
+            // The lit copy is clipped to the sung part of the word. The position is read in the
+            // draw phase, so the fill moves every frame without recomposing anything.
+            Text(
+                text = word.word,
+                style = style,
+                color = highlightedColor,
+                modifier = Modifier.drawWithContent {
+                    val sung = ((positionProvider!!.invoke() - wordStart).toFloat() / fillMillis).coerceIn(0f, 1f)
+                    if (sung > 0f) {
+                        val cut = size.width * sung
+                        if (isRtl) {
+                            clipRect(left = size.width - cut) { this@drawWithContent.drawContent() }
+                        } else {
+                            clipRect(right = cut) { this@drawWithContent.drawContent() }
+                        }
+                    }
+                }
+            )
         }
-    )
+    } else {
+        Text(
+            text = word.word,
+            style = style,
+            color = color,
+            // Scale applied at draw phase — zero layout impact per frame.
+            modifier = modifier.graphicsLayer {
+                scaleX = pop.value
+                scaleY = pop.value
+            }
+        )
+    }
 }
 
 @Composable
@@ -2344,6 +2538,7 @@ fun PlainLyricsLine(
     line: String,
     style: TextStyle,
     lyricsAlignment: String = "left",
+    lyricsStyle: LyricsStyle = LyricsStyle.Scena,
     showTranslation: Boolean = true,
     showRomanization: Boolean = true,
     modifier: Modifier = Modifier
@@ -2391,7 +2586,14 @@ fun PlainLyricsLine(
     // Scena: static lyrics are wide semibold ink, translations and romanizations ink2.
     val scena = MaterialTheme.scena
     val baseSp = style.lyricBaseSizeSp()
-    val primaryStyle = remember(baseSp) { scenaWide(baseSp.sp) }
+    val isBubble = lyricsStyle == LyricsStyle.Bubbles
+    val primaryStyle = remember(baseSp, lyricsStyle) {
+        if (lyricsStyle == LyricsStyle.Minimal) {
+            scenaWide(baseSp.sp).copy(fontWeight = FontWeight.Normal)
+        } else {
+            scenaWide(baseSp.sp)
+        }
+    }
     val translationStyle = remember(style, baseSp) {
         style.copy(
             fontSize = (baseSp * 0.75f).sp,
@@ -2399,15 +2601,25 @@ fun PlainLyricsLine(
         )
     }
     val translationColor = scena.ink2.copy(alpha = 0.8f)
+    // Bubbles: each verse in its own bubble, as wide as its words.
+    val containerModifier = if (isBubble && primaryText.isNotBlank()) {
+        modifier
+            .wrapContentWidth(horizontalAlignment)
+            .clip(lyricBubbleShape(lyricsAlignment))
+            .background(scena.bg2.copy(alpha = 0.72f))
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    } else {
+        modifier
+    }
 
-    Column(modifier = modifier, horizontalAlignment = horizontalAlignment) {
+    Column(modifier = containerModifier, horizontalAlignment = horizontalAlignment) {
         if (primaryText.isNotBlank()) {
             Text(
                 text = primaryText,
                 style = primaryStyle,
-                color = scena.ink.copy(alpha = 0.9f),
+                color = scena.ink.copy(alpha = if (lyricsStyle == LyricsStyle.Minimal) 0.8f else 0.9f),
                 textAlign = textAlign,
-                modifier = Modifier.fillMaxWidth()
+                modifier = if (isBubble) Modifier else Modifier.fillMaxWidth()
             )
 
             if (showRomanization && romanizationText.isNotBlank()) {
@@ -2687,43 +2899,99 @@ internal fun resolveCurrentLineIndex(
     }?.index ?: -1
 }
 
-/** Progress of the on-device audio word alignment, with a cancel action. */
+/**
+ * Progress of the on-device word sync. The work runs in the background: the banner folds into a
+ * small pill (or the sheet can be closed) while the lyrics stay usable, and Cancel stops it.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun AudioAlignmentBanner(
+internal fun AudioAlignmentBanner(
     progress: Int,
     phase: Int?,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scena = MaterialTheme.scena
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(color = scena.bg2, shape = Scena.ControlShape)
-            .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = if (phase != null) "${stringResource(phase)} · $progress%" else stringResource(R.string.lyrics_audio_align_progress, progress),
-                style = MaterialTheme.typography.labelLarge,
-                color = scena.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            LinearProgressIndicator(
-                progress = { progress / 100f },
-                color = scena.acc,
-                trackColor = scena.bg3,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-        TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.lyrics_audio_align_cancel), color = scena.acc)
+    var folded by rememberSaveable { mutableStateOf(false) }
+    val shownProgress by animateFloatAsState(
+        targetValue = progress / 100f,
+        animationSpec = tween(600),
+        label = "syncBannerProgress"
+    )
+    AnimatedContent(
+        targetState = folded,
+        transitionSpec = {
+            (fadeIn(tween(220, delayMillis = 60)) + scaleIn(tween(260), initialScale = 0.85f))
+                .togetherWith(fadeOut(tween(140)))
+                .using(SizeTransform(clip = false))
+        },
+        contentAlignment = Alignment.BottomEnd,
+        modifier = modifier.fillMaxWidth(),
+        label = "syncBannerFold"
+    ) { isFolded ->
+        if (isFolded) {
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomEnd) {
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(scena.bg2)
+                        .clickable(onClickLabel = stringResource(R.string.lyrics_sync_show_progress)) { folded = false }
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ListeningBars(color = scena.acc, modifier = Modifier.size(16.dp))
+                    Text(
+                        text = "$progress%",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = scena.ink,
+                        maxLines = 1
+                    )
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(color = scena.bg2, shape = Scena.ControlShape)
+                    .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ListeningBars(color = scena.acc, modifier = Modifier.size(width = 18.dp, height = 20.dp))
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = if (phase != null) "${stringResource(phase)} · $progress%" else stringResource(R.string.lyrics_audio_align_progress, progress),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = scena.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    LinearWavyProgressIndicator(
+                        progress = { shownProgress },
+                        color = scena.acc,
+                        trackColor = scena.bg3,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                IconButton(onClick = { folded = true }) {
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = stringResource(R.string.lyrics_sync_fold),
+                        tint = scena.ink2
+                    )
+                }
+                TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.lyrics_audio_align_cancel), color = scena.acc)
+                }
+            }
         }
     }
 }
+
+/** How long after a sync ends a change of the lyrics still counts as its result. */
+private const val SyncSweepWindowMillis = 8_000L
 
 /** How the shown lyrics are timed. */
 private data class LyricsTiming(val perWord: Boolean, val estimated: Boolean)

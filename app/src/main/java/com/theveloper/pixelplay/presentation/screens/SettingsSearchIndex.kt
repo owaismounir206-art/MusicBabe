@@ -28,8 +28,6 @@ object SettingsSearchIndex {
         SettingsSearchEntry(R.string.settings_now_playing_section, SettingsCategory.APPEARANCE),
         SettingsSearchEntry(R.string.settings_show_player_file_info_title, SettingsCategory.APPEARANCE),
         SettingsSearchEntry(R.string.settings_album_art_palette_title, SettingsCategory.APPEARANCE),
-        SettingsSearchEntry(R.string.settings_home_collage_section, SettingsCategory.APPEARANCE),
-        SettingsSearchEntry(R.string.settings_auto_rotate_patterns_title, SettingsCategory.APPEARANCE),
         SettingsSearchEntry(R.string.settings_navigation_bar_section, SettingsCategory.APPEARANCE),
         SettingsSearchEntry(R.string.settings_compact_mode_title, SettingsCategory.APPEARANCE),
         SettingsSearchEntry(R.string.settings_navbar_corner_title, SettingsCategory.APPEARANCE),
@@ -40,7 +38,6 @@ object SettingsSearchIndex {
         SettingsSearchEntry(R.string.settings_battery_optimization_title, SettingsCategory.PLAYBACK),
         SettingsSearchEntry(R.string.settings_replaygain_section, SettingsCategory.PLAYBACK),
         SettingsSearchEntry(R.string.settings_replaygain_enable_title, SettingsCategory.PLAYBACK),
-        SettingsSearchEntry(R.string.settings_cast_section, SettingsCategory.PLAYBACK),
         SettingsSearchEntry(R.string.settings_volume_section, SettingsCategory.PLAYBACK),
         SettingsSearchEntry(R.string.settings_pause_on_volume_zero, SettingsCategory.PLAYBACK),
         SettingsSearchEntry(R.string.settings_pause_on_volume_zero_desc, SettingsCategory.PLAYBACK),
@@ -58,7 +55,6 @@ object SettingsSearchIndex {
         SettingsSearchEntry(R.string.settings_haptic_feedback_title, SettingsCategory.BEHAVIOR),
         SettingsSearchEntry(R.string.settings_ai_provider_section, SettingsCategory.AI_INTEGRATION),
         SettingsSearchEntry(R.string.settings_safe_token_title, SettingsCategory.AI_INTEGRATION),
-        SettingsSearchEntry(R.string.settings_auto_lyrics_sync_title, SettingsCategory.AI_INTEGRATION),
         SettingsSearchEntry(R.string.scena_ai_base_url_section, SettingsCategory.AI_INTEGRATION),
         SettingsSearchEntry(R.string.scena_ai_base_url_title, SettingsCategory.AI_INTEGRATION),
         SettingsSearchEntry(R.string.settings_credentials_section, SettingsCategory.AI_INTEGRATION),
@@ -86,7 +82,5 @@ object SettingsSearchIndex {
         SettingsSearchEntry(R.string.settings_force_daily_mix_title, SettingsCategory.DEVELOPER),
         SettingsSearchEntry(R.string.settings_force_stats_title, SettingsCategory.DEVELOPER),
         SettingsSearchEntry(R.string.settings_force_palette_title, SettingsCategory.DEVELOPER),
-        SettingsSearchEntry(R.string.settings_diagnostics_section, SettingsCategory.DEVELOPER),
-        SettingsSearchEntry(R.string.settings_trigger_crash_title, SettingsCategory.DEVELOPER),
     )
 }

@@ -183,10 +183,10 @@ class LyricsSyncWorker @AssistedInject constructor(
             )
         }
         val document = MbLrcFormat.encode(lines, source = SOURCE, language = language)
-        val numeric = songId.toLongOrNull()
         when {
-            numeric != null -> musicRepository.updateLyrics(numeric, document)
             songId.startsWith(com.theveloper.pixelplay.data.videos.LocalMusicVideo.SONG_ID_PREFIX) -> localMusicVideos.saveLyrics(songId, document)
+            // Library songs go to the database, online songs to the lyrics file cache.
+            songId.isNotEmpty() -> musicRepository.saveSongLyrics(songId, document)
         }
     }
 

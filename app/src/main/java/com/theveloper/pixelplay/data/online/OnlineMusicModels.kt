@@ -94,6 +94,7 @@ fun YouTubeTrack.toOnlineSong(): OnlineSongItem = OnlineSongItem(
     videoId = videoId,
     title = title,
     artist = uploader,
+    album = album,
     durationSeconds = durationSeconds,
     thumbnailUrl = thumbnailUrl,
 )

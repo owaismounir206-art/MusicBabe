@@ -198,11 +198,6 @@
     <string name="settings_carousel_style_subtitle">Albüm atlıkarıncasının görünümünü seçin.</string>
     <string name="settings_carousel_no_peek">Göz Atma Yok</string>
     <string name="settings_carousel_one_peek">Tek Göz Atma</string>
-    <string name="settings_home_collage_section">Ana Sayfa Kolajı</string>
-    <string name="settings_collage_pattern_title">Kolaj Deseni</string>
-    <string name="settings_collage_pattern_subtitle">Miksleriniz kolajı için şekil düzenini seçin.</string>
-    <string name="settings_auto_rotate_patterns_title">Desenleri Otomatik Döndür</string>
-    <string name="settings_auto_rotate_patterns_subtitle">Ana Sayfa\'yı her ziyaret ettiğinizde kolaj desenleri arasında geçiş yapın.</string>
     <string name="settings_navigation_bar_section">Gezinme Çubuğu</string>
     <string name="settings_navbar_style_title">Gezinme Çubuğu Stili</string>
     <string name="settings_navbar_style_subtitle">Gezinme çubuğunun görünümünü seçin.</string>
@@ -274,9 +269,6 @@
     <string name="settings_gain_mode_subtitle">Parça: Her şarkıyı tek tek normalleştirir. Albüm: Albüm bazında normalleştirir.</string>
     <string name="settings_gain_mode_track">Parça</string>
     <string name="settings_gain_mode_album">Albüm</string>
-    <string name="settings_cast_section">Yayınla (Cast)</string>
-    <string name="settings_cast_autoplay_title">Yayın bağlantısı kurulduğunda/kesildiğinde otomatik oynat</string>
-    <string name="settings_cast_autoplay_subtitle">Yayın bağlantıları arasında geçiş yaptıktan hemen sonra oynatmaya başlayın.</string>
     <string name="settings_headphones_section">Kulaklıklar</string>
     <string name="settings_headphones_resume_title">Kulaklık tekrar bağlandığında devam et</string>
     <string name="settings_headphones_resume_subtitle">Kulaklık çıkarıldığı için oynatma duraklatıldıysa, tekrar bağlandığında otomatik olarak devam ettirilir.</string>
@@ -462,10 +454,6 @@
     <string name="settings_palette_regenerating_progress">Palet yeniden oluşturuluyor…</string>
     <string name="settings_dialog_palette_regenerated">%1$s için palet yeniden oluşturuldu</string>
     <string name="settings_dialog_palette_regenerate_failed">%1$s için palet yeniden oluşturulamadı</string>
-    <string name="settings_diagnostics_section">Tanılama</string>
-    <string name="settings_trigger_crash_title">Test Çökmesi Tetikle</string>
-    <string name="settings_trigger_crash_subtitle">Çökme raporlama sistemini test etmek için bir çökme simüle edin.</string>
-    <string name="settings_dev_test_crash_message">Geliştirici Seçeneklerinden tetiklenen test çökmesi - Bu, çökme raporlama sistemini test etmek için kasıtlıdır</string>
 
     <!-- Experimental settings -->
     <string name="settings_exp_screen_title">Deneysel</string>

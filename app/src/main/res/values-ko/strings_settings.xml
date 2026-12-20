@@ -198,11 +198,6 @@
     <string name="settings_carousel_style_subtitle">앨범 캐러셀의 디자인을 선택하세요.</string>
     <string name="settings_carousel_no_peek">미리보기 없음</string>
     <string name="settings_carousel_one_peek">하나 미리보기</string>
-    <string name="settings_home_collage_section">홈 콜라주</string>
-    <string name="settings_collage_pattern_title">콜라주 패턴</string>
-    <string name="settings_collage_pattern_subtitle">\'내 믹스\' 콜라주의 모양 배치를 선택하세요.</string>
-    <string name="settings_auto_rotate_patterns_title">패턴 자동 회전</string>
-    <string name="settings_auto_rotate_patterns_subtitle">홈을 방문할 때마다 콜라주 패턴을 순환합니다.</string>
     <string name="settings_navigation_bar_section">내비게이션 바</string>
     <string name="settings_navbar_style_title">내비게이션 바 스타일</string>
     <string name="settings_navbar_style_subtitle">내비게이션 바의 디자인을 선택하세요.</string>
@@ -274,9 +269,6 @@
     <string name="settings_gain_mode_subtitle">트랙: 각 노래를 정규화합니다. 앨범: 앨범별로 정규화합니다.</string>
     <string name="settings_gain_mode_track">트랙</string>
     <string name="settings_gain_mode_album">앨범</string>
-    <string name="settings_cast_section">전송(Cast)</string>
-    <string name="settings_cast_autoplay_title">전송 연결/해제 시 자동 재생</string>
-    <string name="settings_cast_autoplay_subtitle">전송 연결 전환 후 즉시 재생을 시작합니다.</string>
     <string name="settings_headphones_section">헤드폰</string>
     <string name="settings_headphones_resume_title">헤드폰 재연결 시 재개</string>
     <string name="settings_headphones_resume_subtitle">헤드폰이 제거되어 재생이 일시 중지된 경우, 다시 연결될 때 자동으로 재개합니다.</string>
@@ -462,10 +454,6 @@
     <string name="settings_palette_regenerating_progress">팔레트 재생성 중…</string>
     <string name="settings_dialog_palette_regenerated">%1$s의 팔레트가 재생성되었습니다</string>
     <string name="settings_dialog_palette_regenerate_failed">%1$s의 팔레트를 재생성할 수 없습니다</string>
-    <string name="settings_diagnostics_section">진단</string>
-    <string name="settings_trigger_crash_title">테스트 크래시 발생</string>
-    <string name="settings_trigger_crash_subtitle">크래시 보고 시스템을 테스트하기 위해 크래시를 시뮬레이션합니다.</string>
-    <string name="settings_dev_test_crash_message">개발자 옵션에서 테스트 크래시가 발생했습니다 - 이것은 크래시 보고 시스템을 테스트하기 위한 의도적인 현상입니다</string>
 
     <!-- Experimental settings -->
     <string name="settings_exp_screen_title">실험적 기능</string>

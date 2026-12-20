@@ -4,6 +4,15 @@ import com.theveloper.pixelplay.presentation.navigation.navigateSafely
 import com.theveloper.pixelplay.presentation.navigation.navigateSafelyReplacing
 
 import androidx.compose.animation.AnimatedContent
+import com.theveloper.pixelplay.ui.theme.rememberScenaAnimationsEnabled
+import com.theveloper.pixelplay.presentation.components.typingKick
+import com.theveloper.pixelplay.presentation.components.typingGlow
+import com.theveloper.pixelplay.presentation.components.rememberTypingFeedback
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
@@ -569,7 +578,17 @@ fun SearchScreen(
                     cursorColor = MaterialTheme.colorScheme.primary
                 )
 
-                Box(Modifier.weight(1f)) {
+                // Typing lights the edge of the bar and makes the search icon nod on each key.
+                val typingFeedback = rememberTypingFeedback(searchQuery)
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .typingGlow(
+                            state = typingFeedback,
+                            shape = RoundedCornerShape(searchbarCornerRadius),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                ) {
                     DockedSearchBar(
                         inputField = {
                             SearchBarDefaults.InputField(
@@ -609,7 +628,9 @@ fun SearchScreen(
                                         imageVector = Icons.Rounded.Search,
                                         contentDescription = stringResource(R.string.search_cd_search_icon),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(24.dp)
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .typingKick(typingFeedback)
                                     )
                                 },
                                 trailingIcon = {
@@ -1622,6 +1643,8 @@ fun SearchResultsList(
         online.suggestions.filterNot { it.equals(searchQuery.trim(), ignoreCase = true) }
     }
 
+    val itemMotionEnabled = rememberScenaAnimationsEnabled()
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -1638,7 +1661,7 @@ fun SearchResultsList(
     ) {
         if (suggestions.isNotEmpty() && (currentFilter == SearchFilterType.ALL || currentFilter == SearchFilterType.ONLINE)) {
             item(key = "suggestions", contentType = "suggestions") {
-                SearchSuggestionRow(suggestions, onSuggestion, Modifier.padding(bottom = 16.dp))
+                SearchSuggestionRow(suggestions, onSuggestion, searchItemMotion(itemMotionEnabled).padding(bottom = 16.dp))
             }
         }
         when (currentFilter) {
@@ -1658,7 +1681,7 @@ fun SearchResultsList(
                 val top = results.firstOrNull()
                 if (top != null) {
                     item(key = "top_title", contentType = "section_title") {
-                        SearchSectionTitle(stringResource(R.string.online_top_result))
+                        SearchSectionTitle(stringResource(R.string.online_top_result), searchItemMotion(itemMotionEnabled))
                     }
                     item(key = "top_result", contentType = "top_result") {
                         val model = topResultModel(top)
@@ -1700,13 +1723,13 @@ fun SearchResultsList(
                                     is SearchResultItem.OnlineTrackItem -> Unit
                                 }
                             },
-                            modifier = Modifier.padding(bottom = 20.dp)
+                            modifier = searchItemMotion(itemMotionEnabled).padding(bottom = 20.dp)
                         )
                     }
                 } else if (onlineSongs.isNotEmpty() && onlineActions != null) {
                     // Nothing in the library: YouTube Music's best song is the top result.
                     item(key = "top_title", contentType = "section_title") {
-                        SearchSectionTitle(stringResource(R.string.online_top_result))
+                        SearchSectionTitle(stringResource(R.string.online_top_result), searchItemMotion(itemMotionEnabled))
                     }
                     item(key = "top_result_online", contentType = "top_result") {
                         val song = onlineSongs.first()
@@ -1720,7 +1743,7 @@ fun SearchResultsList(
                             ),
                             onOpen = { onlineActions.playSongs(onlineSongs, 0, name) },
                             onPlay = { onlineActions.playSongs(onlineSongs, 0, name) },
-                            modifier = Modifier.padding(bottom = 20.dp)
+                            modifier = searchItemMotion(itemMotionEnabled).padding(bottom = 20.dp)
                         )
                     }
                 }
@@ -1736,6 +1759,7 @@ fun SearchResultsList(
                     item(key = "title_${kind.name}", contentType = "section_title") {
                         SearchSectionTitle(
                             title = stringResource(titleRes),
+                            modifier = searchItemMotion(itemMotionEnabled),
                             actionLabel = if (all.size > limit) stringResource(R.string.search_show_all, all.size + if (top != null && pick(top)) 1 else 0) else null,
                             onAction = { onShowFilter(kind) }
                         )
@@ -1745,7 +1769,9 @@ fun SearchResultsList(
                         count = shown.size,
                         key = { index -> resultKey(shown[index], index) },
                         contentType = { index -> resultType(shown[index]) }
-                    ) { index -> renderResult(shown[index], index) }
+                    ) { index ->
+                        Box(searchItemMotion(itemMotionEnabled)) { renderResult(shown[index], index) }
+                    }
                     item(key = "gap_${kind.name}", contentType = "gap") { Spacer(Modifier.height(12.dp)) }
                 }
 
@@ -1755,6 +1781,7 @@ fun SearchResultsList(
                     item(key = "title_online", contentType = "section_title") {
                         SearchSectionTitle(
                             title = stringResource(R.string.search_on_youtube_music),
+                            modifier = searchItemMotion(itemMotionEnabled),
                             actionLabel = if (online.results != null) stringResource(R.string.search_more_online) else null,
                             onAction = { onShowFilter(SearchFilterType.ONLINE) }
                         )
@@ -1771,7 +1798,7 @@ fun SearchResultsList(
                                 song = shown[index],
                                 onClick = { onlineActions.playSongs(onlineSongs, index + skip, name) },
                                 actions = onlineActions,
-                                modifier = Modifier.padding(horizontal = SearchGutter - 4.dp)
+                                modifier = searchItemMotion(itemMotionEnabled).padding(horizontal = SearchGutter - 4.dp)
                             )
                         }
                     }
@@ -1787,10 +1814,27 @@ fun SearchResultsList(
                 count = results.size,
                 key = { index -> resultKey(results[index], index) },
                 contentType = { index -> resultType(results[index]) }
-            ) { index -> renderResult(results[index], index) }
+            ) { index ->
+                Box(searchItemMotion(itemMotionEnabled)) { renderResult(results[index], index) }
+            }
         }
     }
 }
+
+/**
+ * While the user types, new results fade in and the ones that move glide to their new place
+ * instead of jumping. Still when animations are off.
+ */
+private fun LazyItemScope.searchItemMotion(enabled: Boolean): Modifier =
+    if (!enabled) Modifier else Modifier.animateItem(
+        fadeInSpec = tween(durationMillis = 260, delayMillis = 40),
+        placementSpec = spring(
+            dampingRatio = 0.86f,
+            stiffness = Spring.StiffnessMediumLow,
+            visibilityThreshold = IntOffset.VisibilityThreshold
+        ),
+        fadeOutSpec = tween(durationMillis = 140)
+    )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

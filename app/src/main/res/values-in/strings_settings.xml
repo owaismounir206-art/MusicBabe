@@ -194,11 +194,6 @@
     <string name="settings_carousel_style_subtitle">Pilih tampilan untuk karousel album.</string>
     <string name="settings_carousel_no_peek">Tanpa Intip</string>
     <string name="settings_carousel_one_peek">Satu Intip</string>
-    <string name="settings_home_collage_section">Kolase Beranda</string>
-    <string name="settings_collage_pattern_title">Pola Kolase</string>
-    <string name="settings_collage_pattern_subtitle">Pilih susunan bentuk untuk kolase Mix Anda.</string>
-    <string name="settings_auto_rotate_patterns_title">Putar Pola Otomatis</string>
-    <string name="settings_auto_rotate_patterns_subtitle">Berganti-ganti pola kolase setiap kali Anda mengunjungi Beranda.</string>
     <string name="settings_navigation_bar_section">Bilah Navigasi</string>
     <string name="settings_navbar_style_title">Gaya NavBar</string>
     <string name="settings_navbar_style_subtitle">Pilih tampilan untuk bilah navigasi.</string>
@@ -270,9 +265,6 @@
     <string name="settings_gain_mode_subtitle">Trek: normalkan setiap lagu. Album: normalkan per album.</string>
     <string name="settings_gain_mode_track">Trek</string>
     <string name="settings_gain_mode_album">Album</string>
-    <string name="settings_cast_section">Cast</string>
-    <string name="settings_cast_autoplay_title">Putar otomatis saat cast terhubung/terputus</string>
-    <string name="settings_cast_autoplay_subtitle">Mulai memutar segera setelah beralih koneksi cast.</string>
     <string name="settings_headphones_section">Headphone</string>
     <string name="settings_headphones_resume_title">Lanjutkan saat headphone terhubung kembali</string>
     <string name="settings_headphones_resume_subtitle">Jika pemutaran dijeda karena headphone dilepas, lanjutkan secara otomatis saat terhubung kembali.</string>
@@ -458,10 +450,6 @@
     <string name="settings_palette_regenerating_progress">Meregenerasi palet…</string>
     <string name="settings_dialog_palette_regenerated">Palet diregenerasi untuk %1$s</string>
     <string name="settings_dialog_palette_regenerate_failed">Tidak dapat meregenerasi palet untuk %1$s</string>
-    <string name="settings_diagnostics_section">Diagnostik</string>
-    <string name="settings_trigger_crash_title">Picu Crash Uji Coba</string>
-    <string name="settings_trigger_crash_subtitle">Simulasikan crash untuk menguji sistem pelaporan crash.</string>
-    <string name="settings_dev_test_crash_message">Crash uji coba dipicu dari Opsi Pengembang - Ini disengaja untuk menguji sistem pelaporan crash</string>
 
     <!-- Experimental settings -->
     <string name="settings_exp_screen_title">Eksperimental</string>

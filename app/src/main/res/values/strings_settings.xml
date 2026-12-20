@@ -198,11 +198,6 @@
     <string name="settings_carousel_style_subtitle">Choose the appearance for the album carousel.</string>
     <string name="settings_carousel_no_peek">No Peek</string>
     <string name="settings_carousel_one_peek">One Peek</string>
-    <string name="settings_home_collage_section">Home Collage</string>
-    <string name="settings_collage_pattern_title">Collage Pattern</string>
-    <string name="settings_collage_pattern_subtitle">Choose the shape arrangement for the Your Mix collage.</string>
-    <string name="settings_auto_rotate_patterns_title">Auto-Rotate Patterns</string>
-    <string name="settings_auto_rotate_patterns_subtitle">Cycle through collage patterns each time you visit Home.</string>
     <string name="settings_navigation_bar_section">Navigation Bar</string>
     <string name="settings_navbar_style_title">NavBar Style</string>
     <string name="settings_navbar_style_subtitle">Choose the appearance for the navigation bar.</string>
@@ -274,9 +269,6 @@
     <string name="settings_gain_mode_subtitle">Track: normalize each song. Album: normalize per album.</string>
     <string name="settings_gain_mode_track">Track</string>
     <string name="settings_gain_mode_album">Album</string>
-    <string name="settings_cast_section">Cast</string>
-    <string name="settings_cast_autoplay_title">Auto-play on cast connect/disconnect</string>
-    <string name="settings_cast_autoplay_subtitle">Start playing immediately after switching cast connections.</string>
     <string name="settings_headphones_section">Headphones</string>
     <string name="settings_headphones_resume_title">Resume when headphones reconnect</string>
     <string name="settings_headphones_resume_subtitle">If playback paused because headphones were removed, resume automatically when they connect again.</string>
@@ -310,9 +302,6 @@
     <string name="settings_safe_token_title">Safe Token Mode</string>
     <string name="settings_safe_token_on">ON — Fast &amp; cheap. Sends minimal data (~1K tokens) to AI.</string>
     <string name="settings_safe_token_off">OFF — Deep context. Sends full listening profile (~8K tokens) for richer results.</string>
-    <string name="settings_auto_lyrics_sync_title">Auto-sync lyrics (AI)</string>
-    <string name="settings_auto_lyrics_sync_on">ON — When no synced lyrics are found, the app generates and synchronizes them with the song via AI.</string>
-    <string name="settings_auto_lyrics_sync_off">OFF — Lyrics are only generated manually from the lyrics screen.</string>
     <string name="settings_credentials_section">Credentials</string>
     <string name="settings_ai_api_key_title">%1$s API Key</string>
     <string name="settings_ai_api_key_subtitle">Get from %1$s</string>
@@ -465,10 +454,6 @@
     <string name="settings_palette_regenerating_progress">Regenerating palette…</string>
     <string name="settings_dialog_palette_regenerated">Palette regenerated for %1$s</string>
     <string name="settings_dialog_palette_regenerate_failed">Could not regenerate palette for %1$s</string>
-    <string name="settings_diagnostics_section">Diagnostics</string>
-    <string name="settings_trigger_crash_title">Trigger Test Crash</string>
-    <string name="settings_trigger_crash_subtitle">Simulate a crash to test the crash reporting system.</string>
-    <string name="settings_dev_test_crash_message">Test crash triggered from Developer Options - This is intentional for testing the crash reporting system</string>
 
     <!-- Experimental settings -->
     <string name="settings_exp_screen_title">Experimental</string>

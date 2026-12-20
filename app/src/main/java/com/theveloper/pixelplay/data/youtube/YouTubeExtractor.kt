@@ -3,6 +3,7 @@ package com.theveloper.pixelplay.data.youtube
 import com.theveloper.pixelplay.data.network.enforceCleartextPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.schabi.newpipe.extractor.NewPipe
@@ -33,7 +34,9 @@ data class YouTubeTrack(
     val title: String,
     val uploader: String,
     val durationSeconds: Long,
-    val thumbnailUrl: String?
+    val thumbnailUrl: String?,
+    /** Album name, when the source knows it (YouTube Music radio does). */
+    val album: String = "",
 )
 
 /** As a [Song] that streams through `YouTubeStreamProxy`. */
@@ -42,8 +45,8 @@ fun YouTubeTrack.toSong(): com.theveloper.pixelplay.data.model.Song = com.thevel
     title = title,
     artist = uploader.ifBlank { "YouTube" },
     artistId = kotlin.math.abs(uploader.hashCode().toLong()).coerceAtLeast(1000L),
-    album = "YouTube",
-    albumId = kotlin.math.abs("YouTube".hashCode().toLong()).coerceAtLeast(1000L),
+    album = album.ifBlank { "YouTube" },
+    albumId = kotlin.math.abs(album.ifBlank { "YouTube" }.hashCode().toLong()).coerceAtLeast(1000L),
     path = "https://music.youtube.com/watch?v=$videoId",
     contentUriString = YouTubeStreamProxy.videoUri(videoId),
     albumArtUriString = thumbnailUrl,
@@ -216,12 +219,69 @@ class YouTubeExtractor @Inject constructor() {
         return hits.take(3).minByOrNull { abs(it.durationSeconds - expected) }?.videoId
     }
 
-    /** Songs YouTube suggests after [videoId] (its "up next"), songs only: 1 to 15 minutes long. */
+    /**
+     * Songs to play after [videoId]: YouTube Music's radio of it, which lists songs and official
+     * videos and marks anything else (covers, clips, memes, trailers) so it is left out. If the
+     * radio does not answer, the plain YouTube "up next", kept to artists' song channels.
+     */
     suspend fun relatedSongs(videoId: String, limit: Int = 10): List<YouTubeTrack> = withContext(Dispatchers.IO) {
+        val radio = runCatching { musicRadio(videoId) }
+            .onFailure { Timber.w(it, "YouTube Music radio failed, using the watch page") }
+            .getOrDefault(emptyList())
+        radio.ifEmpty { songsFromWatchPage(videoId) }
+            .filter { it.videoId != videoId }
+            .distinctBy { it.videoId }
+            .take(limit)
+    }
+
+    /** YouTube Music's radio of [videoId] (playlist "RDAMVM…"), songs only. */
+    private fun musicRadio(videoId: String): List<YouTubeTrack> {
+        require(isValidVideoId(videoId)) { "Invalid YouTube video id" }
+        val locale = Locale.getDefault()
+        val body = kotlinx.serialization.json.buildJsonObject {
+            put("context", kotlinx.serialization.json.buildJsonObject {
+                put("client", kotlinx.serialization.json.buildJsonObject {
+                    put("clientName", kotlinx.serialization.json.JsonPrimitive("WEB_REMIX"))
+                    put("clientVersion", kotlinx.serialization.json.JsonPrimitive(MUSIC_CLIENT_VERSION))
+                    put("hl", kotlinx.serialization.json.JsonPrimitive(locale.language.ifBlank { "en" }))
+                    put("gl", kotlinx.serialization.json.JsonPrimitive(locale.country.ifBlank { "US" }))
+                })
+            })
+            put("videoId", kotlinx.serialization.json.JsonPrimitive(videoId))
+            put("playlistId", kotlinx.serialization.json.JsonPrimitive("RDAMVM$videoId"))
+            put("isAudioOnly", kotlinx.serialization.json.JsonPrimitive(true))
+        }.toString()
+        val request = okhttp3.Request.Builder()
+            .url("https://music.youtube.com/youtubei/v1/next?prettyPrint=false")
+            .post(body.toRequestBody("application/json".toMediaType()))
+            .header("User-Agent", WEB_USER_AGENT)
+            .header("Origin", "https://music.youtube.com")
+            .header("Referer", "https://music.youtube.com/")
+            .header("X-YouTube-Client-Name", "67")
+            .header("X-YouTube-Client-Version", MUSIC_CLIENT_VERSION)
+            .build()
+        val root = httpClient.newCall(request).execute().use { response ->
+            check(response.isSuccessful) { "YouTube Music radio: HTTP ${response.code}" }
+            kotlinx.serialization.json.Json.parseToJsonElement(response.body.string())
+        }
+        return com.theveloper.pixelplay.data.online.YouTubeMusicParser.radioSongs(root, videoId).map { song ->
+            YouTubeTrack(
+                videoId = song.videoId,
+                title = song.title,
+                uploader = song.artist,
+                durationSeconds = song.durationSeconds,
+                thumbnailUrl = song.thumbnailUrl,
+                album = song.album,
+            )
+        }
+    }
+
+    /** The plain YouTube "up next" of [videoId], kept to uploads of artists' song channels. */
+    private fun songsFromWatchPage(videoId: String): List<YouTubeTrack> {
         val service = ServiceList.YouTube
-        streamInfo(videoId).relatedStreams
+        return streamInfo(videoId).relatedStreams
             .filterIsInstance<StreamInfoItem>()
-            .filter { it.duration in 60..900 }
+            .filter { it.duration in 60..900 && isSongChannel(it.uploaderName.orEmpty()) }
             .mapNotNull { item ->
                 val id = runCatching { service.streamLHFactory.getId(item.url) }.getOrNull() ?: return@mapNotNull null
                 YouTubeTrack(
@@ -232,8 +292,6 @@ class YouTubeExtractor @Inject constructor() {
                     thumbnailUrl = item.thumbnails.maxByOrNull { it.width }?.url
                 )
             }
-            .filter { it.videoId != videoId }
-            .take(limit)
     }
 
     /** Best progressive audio stream: AAC/M4A first (plays everywhere), then highest bitrate. */
@@ -447,6 +505,15 @@ class YouTubeExtractor @Inject constructor() {
                 .let { if (keepBrackets) it else it.replace(Regex("\\(.*?\\)|\\[.*?]"), " ") }
                 .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
                 .trim()
+
+        /**
+         * An artist's auto-generated song channel ("Artist - Topic") or a label's VEVO channel: on
+         * the plain YouTube "up next" anything else is as likely a clip or a meme as a song.
+         */
+        internal fun isSongChannel(channel: String): Boolean =
+            channel.endsWith(" - Topic") || channel.endsWith("VEVO")
+
+        private const val MUSIC_CLIENT_VERSION = "1.20251015.03.00"
 
         const val WEB_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"

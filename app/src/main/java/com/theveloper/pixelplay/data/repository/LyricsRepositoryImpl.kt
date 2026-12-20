@@ -1318,9 +1318,11 @@ class LyricsRepositoryImpl @Inject constructor(
     /**
      * Save lyrics to JSON disk cache (matching Rhythm)
      */
-    private fun saveLocalLyricsJson(song: Song, lyrics: Lyrics) {
+    private fun saveLocalLyricsJson(song: Song, lyrics: Lyrics) = saveLyricsJson(song.id, lyrics)
+
+    private fun saveLyricsJson(songId: String, lyrics: Lyrics) {
         try {
-            val fileName = "${song.id}.json"
+            val fileName = "$songId.json"
             val lyricsDir = File(context.filesDir, "lyrics")
             lyricsDir.mkdirs()
 
@@ -1974,6 +1976,20 @@ class LyricsRepositoryImpl @Inject constructor(
         val cacheKey = generateCacheKey(songId.toString())
         lyricsCache.put(cacheKey, parsedLyrics)
         LogUtils.d(this@LyricsRepositoryImpl, "Updated and cached lyrics for songId: $songId")
+    }
+
+    override suspend fun saveSongLyrics(songId: String, lyricsContent: String): Unit = withContext(Dispatchers.IO) {
+        songId.toLongOrNull()?.let { return@withContext updateLyrics(it, lyricsContent) }
+        val parsedLyrics = LyricsUtils.parseLyrics(lyricsContent)
+        if (!parsedLyrics.isValid()) return@withContext
+        saveLyricsJson(songId, parsedLyrics)
+        lyricsCache.put(generateCacheKey(songId), parsedLyrics)
+    }
+
+    override suspend fun resetSongLyrics(songId: String): Unit = withContext(Dispatchers.IO) {
+        songId.toLongOrNull()?.let { return@withContext resetLyrics(it) }
+        lyricsCache.remove(generateCacheKey(songId))
+        runCatching { File(context.filesDir, "lyrics/$songId.json").delete() }
     }
 
     override suspend fun resetLyrics(songId: Long): Unit = withContext(Dispatchers.IO) {

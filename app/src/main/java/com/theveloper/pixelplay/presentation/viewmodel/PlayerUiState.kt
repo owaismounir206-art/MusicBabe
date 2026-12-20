@@ -48,6 +48,7 @@ data class PlayerUiState(
     val preparingSongId: String? = null,
     val isLoadingLibraryCategories: Boolean = true,
     val isAlbumsListView: Boolean = false,
+    val songListStyle: com.theveloper.pixelplay.data.model.SongListStyle = com.theveloper.pixelplay.data.model.SongListStyle.List,
     val currentFavoriteSortOption: SortOption = SortOption.LikedSongDateLiked,
     val currentAlbumSortOption: SortOption = SortOption.AlbumTitleAZ,
     val currentArtistSortOption: SortOption = SortOption.ArtistNameAZ,

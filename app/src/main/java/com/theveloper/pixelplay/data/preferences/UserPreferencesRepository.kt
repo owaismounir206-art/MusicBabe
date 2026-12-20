@@ -19,6 +19,7 @@ import com.theveloper.pixelplay.data.model.FolderSource
 import com.theveloper.pixelplay.data.model.LyricsSourcePreference
 import com.theveloper.pixelplay.data.model.PlaybackQueueSnapshot
 import com.theveloper.pixelplay.data.model.Playlist
+import com.theveloper.pixelplay.data.model.SongListStyle
 import com.theveloper.pixelplay.data.model.SortOption
 import com.theveloper.pixelplay.data.model.StorageFilter
 import com.theveloper.pixelplay.data.model.TransitionSettings
@@ -158,7 +159,6 @@ class UserPreferencesRepository @Inject constructor(
         val REPEAT_MODE = intPreferencesKey("repeat_mode")
         val IS_SHUFFLE_ON = booleanPreferencesKey("is_shuffle_on")
         val PERSISTENT_SHUFFLE_ENABLED = booleanPreferencesKey("persistent_shuffle_enabled")
-        val DISABLE_CAST_AUTOPLAY = booleanPreferencesKey("disable_cast_autoplay")
         val RESUME_ON_HEADSET_RECONNECT = booleanPreferencesKey("resume_on_headset_reconnect")
         val SHOW_QUEUE_HISTORY = booleanPreferencesKey("show_queue_history")
         val PLAYBACK_QUEUE_SNAPSHOT = stringPreferencesKey("playback_queue_snapshot_v1")
@@ -240,10 +240,7 @@ class UserPreferencesRepository @Inject constructor(
         // View preferences
         val IS_GENRE_GRID_VIEW = booleanPreferencesKey("is_genre_grid_view")
         val IS_ALBUMS_LIST_VIEW = booleanPreferencesKey("is_albums_list_view")
-
-        // Collage
-        val COLLAGE_PATTERN = stringPreferencesKey("collage_pattern")
-        val COLLAGE_AUTO_ROTATE = booleanPreferencesKey("collage_auto_rotate")
+        val SONG_LIST_STYLE = stringPreferencesKey("song_list_style")
 
         // Quick settings / last playlist
         val LAST_PLAYLIST_ID = stringPreferencesKey("last_playlist_id")
@@ -366,13 +363,6 @@ class UserPreferencesRepository @Inject constructor(
 
     suspend fun setKeepPlayingInBackground(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.KEEP_PLAYING_IN_BACKGROUND] = enabled }
-    }
-
-    val disableCastAutoplayFlow: Flow<Boolean> =
-        pref { it[PreferencesKeys.DISABLE_CAST_AUTOPLAY] ?: false }
-
-    suspend fun setDisableCastAutoplay(disabled: Boolean) {
-        dataStore.edit { it[PreferencesKeys.DISABLE_CAST_AUTOPLAY] = disabled }
     }
 
     val resumeOnHeadsetReconnectFlow: Flow<Boolean> =
@@ -696,6 +686,18 @@ suspend fun markDirectoryRulesVersionApplied(version: Int) {
     suspend fun setAlbumsListView(isList: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.IS_ALBUMS_LIST_VIEW] = isList
+        }
+    }
+
+    /** Layout of the Songs tab: list, compact, cards or grid. */
+    val songListStyleFlow: Flow<SongListStyle> =
+        dataStore.data.map { preferences ->
+            SongListStyle.fromKey(preferences[PreferencesKeys.SONG_LIST_STYLE])
+        }
+
+    suspend fun setSongListStyle(style: SongListStyle) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SONG_LIST_STYLE] = style.key
         }
     }
 
@@ -1177,22 +1179,6 @@ suspend fun markDirectoryRulesVersionApplied(version: Int) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.DISABLE_BLUR_ALL_OVER] = disabled
         }
-    }
-
-    // ─── Collage ──────────────────────────────────────────────────────────────
-
-    val collagePatternFlow: Flow<CollagePattern> =
-        pref { CollagePattern.fromStorageKey(it[PreferencesKeys.COLLAGE_PATTERN]) }
-
-    suspend fun setCollagePattern(pattern: CollagePattern) {
-        dataStore.edit { it[PreferencesKeys.COLLAGE_PATTERN] = pattern.storageKey }
-    }
-
-    val collageAutoRotateFlow: Flow<Boolean> =
-        pref { it[PreferencesKeys.COLLAGE_AUTO_ROTATE] ?: false }
-
-    suspend fun setCollageAutoRotate(enabled: Boolean) {
-        dataStore.edit { it[PreferencesKeys.COLLAGE_AUTO_ROTATE] = enabled }
     }
 
     // ─── Quick settings / last playlist ──────────────────────────────────────
